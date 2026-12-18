@@ -1,0 +1,22 @@
+{
+  "architectures": { "x64": "x64", "ARM64": "aarch64" },
+  "versions": {
+    "uri": "https://api.adoptium.net/v3/info/available_releases",
+    "available": "available_releases",
+    "lts": "available_lts_releases"
+  },
+  "package": {
+    "uri": "https://api.adoptium.net/v3/assets/latest/{version}/hotspot",
+    "filter": {
+      "binary.os": "windows",
+      "binary.architecture": "{arch}",
+      "binary.image_type": "jdk",
+      "binary.jvm_impl": "hotspot",
+      "binary.heap_size": "normal",
+      "binary.project": "jdk"
+    },
+    "name": "release_name",
+    "link": "binary.package.link",
+    "checksum": "binary.package.checksum"
+  }
+}

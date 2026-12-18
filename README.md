@@ -34,6 +34,7 @@ Table of contents:
   - [Usage](#usage)
     - [Import the module](#import-the-module)
     - [Download Java](#download-java)
+    - [Add a provider](#add-a-provider)
     - [Add an existing Java installation](#add-an-existing-java-installation)
     - [Switch Java version](#switch-java-version)
     - [Remove a Java version](#remove-a-java-version)
@@ -129,7 +130,7 @@ Your Java versions are stored in the inventory file `~\MyJavaManager.json`.
 
 ### Download Java
 
-To download and install a Java package from Adoptium, use `Invoke-DownloadJavaPackage`.
+To download and install a Java package, use `Invoke-DownloadJavaPackage`.
 
 ```powershell
 Invoke-DownloadJavaPackage -Version 21
@@ -140,6 +141,97 @@ Invoke-DownloadJavaPackage -Version 21
 - The package is installed in `~\.java_packages`, and an entry is added to the inventory.
 - The package matches the architecture of your system (x64 or ARM64).
   Adoptium provides Windows ARM64 packages for some Java versions only.
+- `-Provider` picks where Java is downloaded from: `Adoptium` (built-in, the default) or a [provider you add](#add-a-provider).
+
+### Add a provider
+
+A provider is a JSON file in `~\.java_packages\providers` (create the folder). Its file name is the provider name: `Microsoft.json` is used with `-Provider Microsoft`.
+A file named after a built-in provider (`Adoptium.json`) replaces it.
+
+> [!WARNING]
+> Only add provider files you trust as much as a script: a provider chooses the Java that ends up on your Path.
+> The checksum detects a corrupted download, not a malicious provider. Only HTTPS and local file URIs are allowed.
+
+The file tells which versions exist and where to find a package of a version. There are two ways to find a package:
+
+- **From an API** (`package.uri` is set): the module calls `package.uri`, which must return a JSON list of packages, and uses the first one matching `package.filter`.
+  `package.name`, `package.link` and `package.checksum` are then fields of that package.
+- **At a known address** (no `package.uri`): `package.name` and `package.link` are templates, and the checksum is read from the file at `package.checksumUri`.
+
+In every URI, name and filter value, `{version}` is replaced by the Java feature version (e.g. `21`) and `{arch}` by the provider's name of the system architecture (see `architectures`).
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `architectures` | Yes | Maps the system architecture (`x64`, `ARM64`) to the provider's name for it, e.g. `{ "x64": "x64", "ARM64": "aarch64" }`. On a system whose architecture is not listed, the download fails. |
+| `versions.available` | Yes | Versions you can download: a list (`[17, 21, 25]`), or the field holding the list in the response of `versions.uri`. |
+| `versions.lts` | Yes | LTS versions, in the same form (`[]` if none: the latest version is then the non-interactive default). |
+| `versions.uri` | When versions are fields | URI of the API returning the versions. |
+| `package.uri` | No | URI of the API returning the list of packages of a version. |
+| `package.filter` | No | With `package.uri`: fields a package must have, with their values. All must match (text comparison, case-insensitive). |
+| `package.name` | Yes | Name of the package, shown in messages. |
+| `package.link` | Yes | Download link of the package, a ZIP archive. |
+| `package.checksum` | With `package.uri` | Field holding the SHA256 checksum of the archive (64 hexadecimal characters). |
+| `package.checksumUri` | Without `package.checksum` | URI of a text file starting with the SHA256 checksum (e.g. `<checksum>  <file name>`). |
+
+Fields are written with dots from the response, or from the package for `package.*` fields: `binary.package.link`. A missing field is empty, and the download fails with a message naming the problem.
+
+Limits: the archive must be a ZIP file with a single top-level directory (the Java home), the checksum must be SHA256, and the API must return its list of packages at the top level of the response (filter in the query string of `package.uri` when the API allows it, as in the Azul example).
+
+The built-in [Adoptium provider](Source/Data/Providers/Adoptium.json) reads an API. Examples of other providers (not tested by the module's CI):
+
+<details>
+<summary>Microsoft Build of OpenJDK (<code>Microsoft.json</code>)</summary>
+
+```json
+{
+  "architectures": { "x64": "x64", "ARM64": "aarch64" },
+  "versions": { "available": [11, 17, 21, 25], "lts": [11, 17, 21, 25] },
+  "package": {
+    "name": "microsoft-jdk-{version}",
+    "link": "https://aka.ms/download-jdk/microsoft-jdk-{version}-windows-{arch}.zip",
+    "checksumUri": "https://aka.ms/download-jdk/microsoft-jdk-{version}-windows-{arch}.zip.sha256sum.txt"
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>Amazon Corretto (<code>Corretto.json</code>, x64 only)</summary>
+
+```json
+{
+  "architectures": { "x64": "x64" },
+  "versions": { "available": [8, 11, 17, 21, 25], "lts": [8, 11, 17, 21, 25] },
+  "package": {
+    "name": "amazon-corretto-{version}",
+    "link": "https://corretto.aws/downloads/latest/amazon-corretto-{version}-{arch}-windows-jdk.zip",
+    "checksumUri": "https://corretto.aws/downloads/latest_sha256/amazon-corretto-{version}-{arch}-windows-jdk.zip"
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>Azul Zulu (<code>Zulu.json</code>)</summary>
+
+```json
+{
+  "architectures": { "x64": "x64", "ARM64": "aarch64" },
+  "versions": { "available": [8, 11, 17, 21, 25], "lts": [8, 11, 17, 21, 25] },
+  "package": {
+    "uri": "https://api.azul.com/metadata/v1/zulu/packages/?java_version={version}&os=windows&arch={arch}&archive_type=zip&java_package_type=jdk&javafx_bundled=false&crac_supported=false&release_status=ga&availability_types=CA&latest=true&include_fields=sha256_hash",
+    "name": "name",
+    "link": "download_url",
+    "checksum": "sha256_hash"
+  }
+}
+```
+
+</details>
+
+With a fixed list of versions, update the file when the vendor releases a new feature version.
 
 ### Add an existing Java installation
 

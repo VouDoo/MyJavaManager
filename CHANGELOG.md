@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Provider` parameter on `Invoke-DownloadJavaPackage` to choose where Java is downloaded from: `Adoptium` (built-in, the default) or a provider described by a JSON file in `~\.java_packages\providers` (which can also replace the built-in Adoptium provider)
+
+### Changed
+
+- `Invoke-DownloadJavaPackage` installs the top-level directory of the downloaded archive, whatever its name
+
+### Security
+
+- `Invoke-DownloadJavaPackage` only downloads over HTTPS (or from local files), checks that the checksum is a SHA256, and refuses archive entries that would be extracted outside the temporary folder
+
 ## [0.3.0] - 2026-11-20
 
 ### Added

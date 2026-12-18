@@ -63,13 +63,11 @@ Task Build -depends Init, Clean {
     "[{0}][module] Done." -f $psake.context.currentTaskName
 
     # Copy data files
-    <#
     "[{0}][data] Copy data files." -f $psake.context.currentTaskName
     $Settings.SourceDataFiles | ForEach-Object -Process {
         "[{0}][data] Copy `"{1}`"." -f $psake.context.currentTaskName, $_.Name
         Copy-Item -Path $_.FullName -Destination $Settings.Out -Recurse
     }
-    #>
 
     # Copy and update manifest file (.psd1)
     "[{0}][manifest] Start build manifest file." -f $psake.context.currentTaskName

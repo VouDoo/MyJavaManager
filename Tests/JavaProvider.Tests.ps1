@@ -1,0 +1,121 @@
+#Requires -Modules @{ ModuleName = "Pester"; ModuleVersion = "5.0.0" }
+
+BeforeAll {
+    # Load the classes directly from the sources (in the same order as the build),
+    # so the tests run without building or importing the module.
+    $ClassesDirectory = Join-Path -Path $PSScriptRoot -ChildPath "../Source/Classes"
+    Get-ChildItem -Path $ClassesDirectory -Filter "*.ps1" | Sort-Object -Property Name | ForEach-Object -Process {
+        . $_.FullName
+    }
+
+    # file:// URI of the test drive, to which a file name (possibly a template) is appended
+    $TestDriveUri = ([System.Uri] $TestDrive).AbsoluteUri
+
+    function New-TestFile {
+        # Write a file in the test drive and return its file:// URI
+        param ([string] $Name, [string] $Content)
+        $Path = Join-Path -Path $TestDrive -ChildPath $Name
+        Set-Content -Path $Path -Value $Content
+        ([System.Uri] $Path).AbsoluteUri
+    }
+
+    function New-TestProvider {
+        # Provider from a definition (hashtable) written as a JSON file
+        param ([string] $Name, [hashtable] $Definition)
+        $Path = Join-Path -Path $TestDrive -ChildPath "$Name.json"
+        $Definition | ConvertTo-Json -Depth 10 | Set-Content -Path $Path
+        [JavaProvider]::new($Path)
+    }
+}
+
+Describe "JavaProvider" {
+
+    Context "Built-in providers" {
+
+        It "Adoptium.json is a valid provider" {
+            $Provider = [JavaProvider]::new((Join-Path -Path $PSScriptRoot -ChildPath "../Source/Data/Providers/Adoptium.json"))
+            $Provider.Name | Should -Be "Adoptium"
+        }
+    }
+
+    Context "Package read from an API" {
+
+        BeforeAll {
+            $VersionsUri = New-TestFile -Name "versions.json" -Content '{ "all": [17, 21, 25], "lts": [17, 21, 25] }'
+            New-TestFile -Name "assets_21.json" -Content (ConvertTo-Json -Depth 10 -InputObject @(
+                    @{ arch = "arm"; os = "windows"; file = @{ link = "https://example.test/arm.zip"; sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }; release = "jdk-21-arm" }
+                    @{ arch = "amd"; os = "linux"; file = @{ link = "https://example.test/linux.zip"; sha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }; release = "jdk-21-linux" }
+                    @{ arch = "amd"; os = "windows"; file = @{ link = "https://example.test/x64.zip"; sha = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }; release = "jdk-21-x64" }
+                )) | Out-Null
+            $Provider = New-TestProvider -Name "Api" -Definition @{
+                architectures = @{ x64 = "amd" }
+                versions      = @{ uri = $VersionsUri; available = "all"; lts = "lts" }
+                package       = @{
+                    uri      = "$TestDriveUri/assets_{version}.json"
+                    filter   = @{ "os" = "windows"; "arch" = "{arch}" }
+                    name     = "release"
+                    link     = "file.link"
+                    checksum = "file.sha"
+                }
+            }
+        }
+
+        It "Reads the versions from the API" {
+            $Provider.GetAvailableVersions() | Should -Be @(17, 21, 25)
+            $Provider.GetLtsVersions() | Should -Be @(17, 21, 25)
+        }
+
+        It "Returns the first package matching the filter" {
+            $Package = $Provider.GetPackage(21, "x64")
+            $Package.Name | Should -Be "jdk-21-x64"
+            $Package.Uri | Should -Be "https://example.test/x64.zip"
+            $Package.Checksum | Should -Be "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+
+        It "Fails for an architecture the provider does not list" {
+            { $Provider.GetPackage(21, "ARM64") } | Should -Throw "*no package for ARM64*"
+        }
+    }
+
+    Context "Package at a known address" {
+
+        BeforeAll {
+            New-TestFile -Name "aarch64-21.sha256" -Content "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd *package.zip" | Out-Null
+            $Provider = New-TestProvider -Name "Direct" -Definition @{
+                architectures = @{ x64 = "x64"; ARM64 = "aarch64" }
+                versions      = @{ available = @(11, 21); lts = @(21) }
+                package       = @{
+                    name        = "direct-{version}"
+                    link        = "https://example.test/jdk-{version}-{arch}.zip"
+                    checksumUri = "$TestDriveUri/{arch}-{version}.sha256"
+                }
+            }
+        }
+
+        It "Uses the versions of the file" {
+            $Provider.GetAvailableVersions() | Should -Be @(11, 21)
+            $Provider.GetLtsVersions() | Should -Be @(21)
+        }
+
+        It "Expands the templates and reads the checksum file" {
+            $Package = $Provider.GetPackage(21, "ARM64")
+            $Package.Name | Should -Be "direct-21"
+            $Package.Uri | Should -Be "https://example.test/jdk-21-aarch64.zip"
+            $Package.Checksum | Should -Be "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+    }
+
+    Context "Invalid provider file" {
+
+        It "Lists the missing fields" {
+            { New-TestProvider -Name "Invalid" -Definition @{ architectures = @{ x64 = "x64" }; versions = @{ available = "all"; lts = @(21) }; package = @{ name = "jdk" } } } |
+                Should -Throw '*"package.link" is missing*"versions.uri" is missing*'
+        }
+
+        It "Rejects a file that is not JSON" {
+            $Path = Join-Path -Path $TestDrive -ChildPath "NotJson.json"
+            Set-Content -Path $Path -Value "not json"
+            { [JavaProvider]::new($Path) } | Should -Throw "*not valid JSON*"
+        }
+    }
+}

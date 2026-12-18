@@ -13,11 +13,11 @@ Download a Java package.
 ## SYNTAX
 
 ```
-Invoke-DownloadJavaPackage [[-Version] <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Invoke-DownloadJavaPackage [[-Version] <Int32>] [-Provider <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Download and install a Java package from Adoptium and add an associated entry to the inventory file.
+Download and install a Java package from a provider (Adoptium by default) and add an associated entry to the inventory file.
 The package matches the architecture of the system (x64 or ARM64).
 
 ## EXAMPLES
@@ -38,6 +38,13 @@ Invoke-DownloadJavaPackage -Version 11
 
 Download and install Java 11 in the .java_package folder.
 
+### EXAMPLE 3
+```
+Invoke-DownloadJavaPackage -Version 21 -Provider Adoptium
+```
+
+Download and install Java 21 from Adoptium in the .java_package folder.
+
 ## PARAMETERS
 
 ### -Version
@@ -51,6 +58,21 @@ Aliases:
 Required: False
 Position: 1
 Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Provider
+Provider to download Java from: Adoptium (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named Adoptium.json replaces the built-in provider).
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: Adoptium
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
