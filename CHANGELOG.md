@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Invoke-DownloadJavaPackage` installs the top-level directory of the downloaded archive, whatever its name, if it is a Java home directory
 
+### Fixed
+
+- `Switch-JavaVersion` no longer corrupts a `Path` that has a single entry (`%JAVA_HOME%\bin` was appended to it without separator, at each switch)
+
 ### Security
 
 - `Invoke-DownloadJavaPackage` only downloads over HTTPS, redirects included (or from local files), checks that the checksum is a SHA256, and refuses archive entries that would be extracted outside the temporary folder

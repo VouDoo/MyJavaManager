@@ -163,10 +163,13 @@ else {
 
     Write-Step "Switch-JavaVersion to Java 21 (User scope)"
     $env:Path = "C:\session-only-entry;" + $env:Path
+    # A single entry in the User Path, as on a fresh Windows
+    [Microsoft.Win32.Registry]::SetValue("HKEY_CURRENT_USER\Environment", "Path", "C:\only-user-entry", "ExpandString")
     Switch-JavaVersion -Name $Jdk21.Name
     $Entries = $env:Path -split ";"
     Assert-True ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", "User") -eq $Jdk21.Path) "User JAVA_HOME set"
     Assert-True ((Get-RegistryPathEntry -Target User) -contains "%JAVA_HOME%\bin") "%JAVA_HOME%\bin in the User Path (registry)"
+    Assert-True ((Get-RegistryPathEntry -Target User) -contains "C:\only-user-entry") "Single entry of the User Path kept"
     Assert-True ($env:JAVA_HOME -eq $Jdk21.Path) "Session JAVA_HOME set"
     Assert-True ($Entries[0] -eq "$($Jdk21.Path)\bin") "Java 21 bin first in the session Path"
     Assert-True ($Entries -contains "C:\session-only-entry") "Session-only Path entry kept"
