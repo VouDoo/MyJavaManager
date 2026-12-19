@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `Switch-JavaVersion` no longer corrupts a `Path` that has a single entry (`%JAVA_HOME%\bin` was appended to it without separator, at each switch)
+- `Switch-JavaVersion` no longer corrupts a `Path` that has a single entry (`%JAVA_HOME%\bin` was appended to it without separator, at each switch).
+  A `Path` that is already corrupted is not repaired: if new consoles do not find `java`, open "Edit environment variables for your account" in Windows, remove every `%JAVA_HOME%\bin` glued to the end of another entry of `Path`, then run `Switch-JavaVersion` again and open a new console
 
 ### Security
 
