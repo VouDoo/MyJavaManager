@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write  # Create the GitHub release
+
+jobs:
+  release:
+    name: Publish to PowerShell Gallery and GitHub
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+
+      # Everything that can be checked before publishing: a published version cannot be replaced
+      - name: Check the version and get the release notes
+        run: |
+          $Version = (Import-PowerShellDataFile -Path .\Source\MyJavaManager.psd1).ModuleVersion
+          if ($env:GITHUB_REF_NAME -ne "v$Version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match the version of the module manifest ($Version)."
+          }
+          $Pattern = "(?ms)^## \[$([regex]::Escape($Version))\][^\n]*\n(.*?)(?=^## \[|^\[Unreleased\]:)"
+          $Notes = [regex]::Match((Get-Content -Path .\CHANGELOG.md -Raw), $Pattern).Groups[1].Value.Trim()
+          if (-not $Notes) {
+            throw "CHANGELOG.md has no section for version $Version."
+          }
+          "Available on PS Gallery: https://www.powershellgallery.com/packages/MyJavaManager/$Version`n`n$Notes" |
+            Set-Content -Path "$env:RUNNER_TEMP\notes.md"
+
+      - name: Test and publish to PowerShell Gallery
+        env:
+          MyJavaManager_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: |
+          # The Publish task is skipped without error when there is no key
+          if (-not $env:MyJavaManager_API_KEY) {
+            throw "The PSGALLERY_API_KEY secret is not set."
+          }
+          .\build.ps1 -Bootstrap Publish
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path .\Out\MyJavaManager -DestinationPath MyJavaManager.zip
+          gh release create $env:GITHUB_REF_NAME MyJavaManager.zip --verify-tag --title $env:GITHUB_REF_NAME --notes-file "$env:RUNNER_TEMP\notes.md"
