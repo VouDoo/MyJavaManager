@@ -7,6 +7,7 @@ BeforeAll {
     Get-ChildItem -Path $ClassesDirectory -Filter "*.ps1" | Sort-Object -Property Name | ForEach-Object -Process {
         . $_.FullName
     }
+    . (Join-Path -Path $PSScriptRoot -ChildPath "../Source/Private/Java/Test-JavaHomeDirectory.ps1")
 
     function New-TestPackage {
         # Package whose archive is a local ZIP file containing the given top-level directories
@@ -46,6 +47,37 @@ Describe "JavaPackage.Download" {
     It "Fails when the archive has more than one top-level directory" {
         $Package = New-TestPackage -RootDirectories "jdk-a", "jdk-b"
         { $Package.Download($Destination) } | Should -Throw "*single top-level directory*"
+    }
+
+    It "Installs nothing when the archive is not a Java home directory" {
+        # The Java home is one level too deep
+        $Package = New-TestPackage -RootDirectories "outer\jdk"
+        { $Package.Download($Destination) } | Should -Throw "*not a Java home directory*"
+        Get-ChildItem -Path $Destination | Should -BeNullOrEmpty
+    }
+}
+
+Describe "JavaPackage classes" {
+
+    It "Have no type literal from an assembly that Windows PowerShell 5.1 does not load by default" {
+        Get-ChildItem -Path $ClassesDirectory -Filter "*.ps1" | Select-String -Pattern "[System.IO.Compression." -SimpleMatch | Should -BeNullOrEmpty
+    }
+}
+
+Describe "JavaPackage.ResolveRedirect" {
+
+    It "Follows <Location>" -TestCases @(
+        @{ Location = "https://cdn.test/jdk.zip"; Expected = "https://cdn.test/jdk.zip" }
+        @{ Location = "/files/jdk.zip"; Expected = "https://example.test/files/jdk.zip" }
+    ) {
+        [JavaPackage]::ResolveRedirect("https://example.test/latest", $Location) | Should -Be $Expected
+    }
+
+    It "Refuses <Location>" -TestCases @(
+        @{ Location = "http://cdn.test/jdk.zip" }
+        @{ Location = "file:///C:/jdk.zip" }
+    ) {
+        { [JavaPackage]::ResolveRedirect("https://example.test/latest", $Location) } | Should -Throw "*only HTTPS is allowed*"
     }
 }
 

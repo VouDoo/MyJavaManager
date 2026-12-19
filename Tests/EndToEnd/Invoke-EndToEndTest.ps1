@@ -239,6 +239,8 @@ else {
     Invoke-DownloadJavaPackage -Version 17 -Provider Microsoft
     $Jdk17 = @(Get-InventoryEntry) | Where-Object -FilterScript { $_.Name -notin $EntriesBefore }
     Assert-True ($null -ne $Jdk17) "Java 17 entry added to the inventory"
+    Assert-True ($Jdk17.Name -like "Microsoft-jdk-17*") "Entry named after the provider ($($Jdk17.Name))"
+    Assert-True ($Jdk17.Path -like "$PackagesDirectory\Microsoft\*") "Java 17 installed in the directory of the provider ($($Jdk17.Path))"
     $Release = Get-Content -Path (Join-Path -Path $Jdk17.Path -ChildPath "release") -Raw
     Assert-True ($Release -match 'JAVA_VERSION="17') "Downloaded JDK is Java 17"
     Assert-True ($Release -match 'IMPLEMENTOR="Microsoft"') "Downloaded JDK is the Microsoft build"

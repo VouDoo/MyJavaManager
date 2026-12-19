@@ -28,12 +28,72 @@ class JavaPackage {
         }
     }
 
-    static [System.Net.WebClient] NewWebClient() {
-        $WebClient = New-Object -TypeName System.Net.WebClient
-        # Some servers refuse requests without a User-Agent
-        $WebClient.Headers.Add("User-Agent", "MyJavaManager")
-        $WebClient.Encoding = [System.Text.Encoding]::UTF8
-        return $WebClient
+    static [string] ResolveRedirect([string] $Uri, [string] $Location) {
+
+        <#
+        .Description
+        Get the absolute URI of a redirect (Location header, possibly relative), and refuse it if it leaves HTTPS.
+        #>
+
+        $Target = [System.Uri]::new([System.Uri] $Uri, $Location)
+        if ($Target.Scheme -ne "https") {
+            throw "Redirect from `"$Uri`" to `"$Target`" is refused: only HTTPS is allowed."
+        }
+        return $Target.AbsoluteUri
+    }
+
+    static [System.Net.WebResponse] GetResponse([string] $Uri) {
+
+        <#
+        .Description
+        Request a URI (HTTPS or local file). The caller must close the response.
+        Redirects are followed here: .NET Framework (Windows PowerShell 5.1) would follow them to plain HTTP.
+        #>
+
+        [JavaPackage]::AssertUri($Uri)
+        $CurrentUri = $Uri
+        for ($Redirects = 0; $Redirects -le 10; $Redirects++) {
+            $Request = [System.Net.WebRequest]::Create($CurrentUri)
+            if ($Request -is [System.Net.HttpWebRequest]) {
+                $Request.AllowAutoRedirect = $false
+                # Some servers refuse requests without a User-Agent
+                $Request.UserAgent = "MyJavaManager"
+            }
+            $Response = $Request.GetResponse()
+            if ($Response -isnot [System.Net.HttpWebResponse] -or [int] $Response.StatusCode -notin 301, 302, 303, 307, 308) {
+                return $Response
+            }
+            $Location = $Response.Headers["Location"]
+            $Response.Close()
+            $CurrentUri = [JavaPackage]::ResolveRedirect($CurrentUri, $Location)
+        }
+        throw "Too many redirects from `"$Uri`"."
+    }
+
+    static [string] DownloadString([string] $Uri) {
+        $Response = [JavaPackage]::GetResponse($Uri)
+        try {
+            return [System.IO.StreamReader]::new($Response.GetResponseStream(), [System.Text.Encoding]::UTF8).ReadToEnd()
+        }
+        finally {
+            $Response.Close()
+        }
+    }
+
+    static [void] DownloadFile([string] $Uri, [string] $Path) {
+        $Response = [JavaPackage]::GetResponse($Uri)
+        try {
+            $File = [System.IO.File]::Create($Path)
+            try {
+                $Response.GetResponseStream().CopyTo($File)
+            }
+            finally {
+                $File.Dispose()
+            }
+        }
+        finally {
+            $Response.Close()
+        }
     }
 
     [System.IO.FileSystemInfo] Download($DestinationDirectory) {
@@ -55,7 +115,7 @@ class JavaPackage {
             Write-Debug -Message "Temporary directory created `"$TempDirectory`"."
 
             # Download archive
-            [JavaPackage]::NewWebClient().DownloadFile($this.Uri, $DownloadDestinationArchive)
+            [JavaPackage]::DownloadFile($this.Uri, $DownloadDestinationArchive)
             Write-Debug -Message ("Java archive `"$DownloadDestinationArchive`" downloaded from `"{0}`"." -f $this.Uri)
 
             # Validate checksum
@@ -68,7 +128,9 @@ class JavaPackage {
 
             # Expand archive (ZipFile refuses entries that would be written outside the directory)
             Add-Type -AssemblyName System.IO.Compression.FileSystem
-            [System.IO.Compression.ZipFile]::ExtractToDirectory($DownloadDestinationArchive, $ExpandDirectory)
+            # Type found at run time: in a class, a type literal is resolved when the module is parsed, before Add-Type
+            $ZipFile = "System.IO.Compression.ZipFile" -as [type]
+            $ZipFile::ExtractToDirectory($DownloadDestinationArchive, $ExpandDirectory)
             Write-Debug -Message "Java archive `"$DownloadDestinationArchive`" extracted to `"$ExpandDirectory`"."
 
             # The Java home is the single top-level directory of the archive, whatever its name
@@ -77,6 +139,9 @@ class JavaPackage {
                 throw "Java archive does not contain a single top-level directory."
             }
             $SourcePath = $ExpandedItems[0].FullName
+            if (-not (Test-JavaHomeDirectory -Path $SourcePath)) {
+                throw "Java archive is not a Java home directory (no `"bin\java.exe`" in `"{0}`")." -f $ExpandedItems[0].Name
+            }
 
             # Move to destination directory
             $DestinationPath = Join-Path -Path $DestinationDirectory -ChildPath $ExpandedItems[0].Name

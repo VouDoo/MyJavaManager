@@ -139,6 +139,7 @@ Invoke-DownloadJavaPackage -Version 21
 - Without `-Version`, a menu lets you pick the version (LTS versions are marked, e.g. `21 (LTS)`).
   In a non-interactive session, the latest LTS (Long-Term Support) version is downloaded.
 - The package is installed in `~\.java_packages`, and an entry is added to the inventory.
+  With a provider other than `Adoptium`, the provider name is added to both: `~\.java_packages\Microsoft`, and an entry like `Microsoft-jdk-21.0.5.0`.
 - The package matches the architecture of your system (x64 or ARM64).
   Adoptium provides Windows ARM64 packages for some Java versions only.
 - `-Provider` picks where Java is downloaded from: `Adoptium` (built-in, the default) or a [provider you add](#add-a-provider).
@@ -150,7 +151,7 @@ A file named after a built-in provider (`Adoptium.json`) replaces it.
 
 > [!WARNING]
 > Only add provider files you trust as much as a script: a provider chooses the Java that ends up on your Path.
-> The checksum detects a corrupted download, not a malicious provider. Only HTTPS and local file URIs are allowed.
+> The checksum detects a corrupted download, not a malicious provider. Only HTTPS and local file URIs are allowed, and redirects must stay on HTTPS.
 
 The file tells which versions exist and where to find a package of a version. There are two ways to find a package:
 

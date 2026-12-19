@@ -105,6 +105,34 @@ Describe "JavaProvider" {
         }
     }
 
+    Context "Invalid versions" {
+
+        BeforeAll {
+            $VersionsUri = New-TestFile -Name "wrong_versions.json" -Content '{ "available_releases": [21], "none": [] }'
+            function New-VersionsProvider($Available, $Lts) {
+                New-TestProvider -Name "Versions" -Definition @{
+                    architectures = @{ x64 = "x64" }
+                    versions      = @{ uri = $VersionsUri; available = $Available; lts = $Lts }
+                    package       = @{ name = "jdk"; link = "https://example.test/jdk.zip"; checksumUri = "https://example.test/jdk.sha256" }
+                }
+            }
+        }
+
+        It "Names the field missing from the response" {
+            $Provider = New-VersionsProvider -Available "releases" -Lts "lts_releases"
+            { $Provider.GetAvailableVersions() } | Should -Throw '*Versions returned no field "releases"*versions.available*'
+            { $Provider.GetLtsVersions() } | Should -Throw '*Versions returned no field "lts_releases"*versions.lts*'
+        }
+
+        It "Rejects an empty list of available versions, but not of LTS versions" {
+            foreach ($Empty in "none", @()) {
+                $Provider = New-VersionsProvider -Available $Empty -Lts $Empty
+                { $Provider.GetAvailableVersions() } | Should -Throw "*no available version*"
+                $Provider.GetLtsVersions() | Should -BeNullOrEmpty
+            }
+        }
+    }
+
     Context "Invalid provider file" {
 
         It "Lists the missing fields" {

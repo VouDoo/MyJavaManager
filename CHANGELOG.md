@@ -13,11 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `Invoke-DownloadJavaPackage` installs the top-level directory of the downloaded archive, whatever its name
+- `Invoke-DownloadJavaPackage` installs the top-level directory of the downloaded archive, whatever its name, if it is a Java home directory
 
 ### Security
 
-- `Invoke-DownloadJavaPackage` only downloads over HTTPS (or from local files), checks that the checksum is a SHA256, and refuses archive entries that would be extracted outside the temporary folder
+- `Invoke-DownloadJavaPackage` only downloads over HTTPS, redirects included (or from local files), checks that the checksum is a SHA256, and refuses archive entries that would be extracted outside the temporary folder
 
 ## [0.3.0] - 2026-11-20
 

@@ -72,8 +72,13 @@ The package matches the architecture of the system (x64 or ARM64).
         }
         $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
         $AvailableVersions = $JavaProvider.GetAvailableVersions()
-        $LtsVersions = $JavaProvider.GetLtsVersions()
+        $LtsVersions = @($JavaProvider.GetLtsVersions() | Where-Object -FilterScript { $_ -in $AvailableVersions })
         $DestinationDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"
+        # Vendors use the same directory names and Java versions: keep the packages of the other providers apart
+        $IsDefaultProvider = $JavaProvider.Name -eq "Adoptium"
+        if (-not $IsDefaultProvider) {
+            $DestinationDirectory = Join-Path -Path $DestinationDirectory -ChildPath $JavaProvider.Name
+        }
     }
 
     process {
@@ -112,7 +117,11 @@ The package matches the architecture of the system (x64 or ARM64).
             Write-Information -MessageData "Java package installed in `"$PackagePath`"."
 
             try {
-                Add-JavaEntry -Path $PackagePath
+                $EntryParams = @{ Path = $PackagePath }
+                if (-not $IsDefaultProvider) {
+                    $EntryParams.CustomName = "{0}-{1}" -f $JavaProvider.Name, (Get-JavaVersion -Path $PackagePath)
+                }
+                Add-JavaEntry @EntryParams
             }
             catch {
                 Write-Error -Message ("Cannot add Java entry to the inventory file: " + $_.Exception.Message +

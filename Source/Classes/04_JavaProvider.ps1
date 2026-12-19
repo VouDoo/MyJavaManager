@@ -49,7 +49,11 @@ class JavaProvider {
         Get the feature versions of Java the provider has a package of.
         #>
 
-        return $this.GetVersions("available")
+        $Versions = $this.GetVersions("available")
+        if ($Versions.Count -eq 0) {
+            throw "Provider $($this.Name) has no available version (`"versions.available`" is empty)."
+        }
+        return $Versions
     }
 
     [int[]] GetLtsVersions() {
@@ -136,7 +140,11 @@ class JavaProvider {
         if ($Versions -is [string]) {
             # Field of the response of the versions API
             $Response = [JavaProvider]::Fetch($this.Definition.versions.uri) | ConvertFrom-Json
-            return [JavaProvider]::GetField($Response, $Versions)
+            $Field = $Versions
+            $Versions = [JavaProvider]::GetField($Response, $Field)
+            if ($null -eq $Versions) {
+                throw "Provider $($this.Name) returned no field `"$Field`" (set in `"versions.$Kind`")."
+            }
         }
         return $Versions
     }
@@ -173,8 +181,7 @@ class JavaProvider {
     }
 
     hidden static [string] Fetch([string] $Uri) {
-        # WebClient rather than Invoke-RestMethod: same result on Windows PowerShell 5.1 and 7, and supports file:// (tests)
-        [JavaPackage]::AssertUri($Uri)
-        return [JavaPackage]::NewWebClient().DownloadString($Uri)
+        # Not Invoke-RestMethod: same result on Windows PowerShell 5.1 and 7, and supports file:// (tests)
+        return [JavaPackage]::DownloadString($Uri)
     }
 }
