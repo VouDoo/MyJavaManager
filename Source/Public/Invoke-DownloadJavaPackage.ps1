@@ -6,11 +6,14 @@ function Invoke-DownloadJavaPackage {
     Download a Java package.
 
     .DESCRIPTION
-    Download and install a Java package from Adoptium and add an associated entry to the inventory file.
+    Download and install a Java package from a provider (Adoptium by default) and add an associated entry to the inventory file.
 The package matches the architecture of the system (x64 or ARM64).
 
     .PARAMETER Version
     Version of Java to download.
+
+    .PARAMETER Provider
+    Provider to download Java from: Adoptium (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named Adoptium.json replaces the built-in provider).
 
     .INPUTS
     None. You cannot pipe objects to Invoke-DownloadJavaPackage.
@@ -30,6 +33,11 @@ The package matches the architecture of the system (x64 or ARM64).
 
     Download and install Java 11 in the .java_package folder.
 
+    .EXAMPLE
+    PS> Invoke-DownloadJavaPackage -Version 21 -Provider Adoptium
+
+    Download and install Java 21 from Adoptium in the .java_package folder.
+
     #>
 
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseApprovedVerbs", "", Scope = "Function", Target = "*")]
@@ -40,15 +48,37 @@ The package matches the architecture of the system (x64 or ARM64).
             Position = 0,
             HelpMessage = "Version of Java to download"
         )]
-        [int] $Version
+        [int] $Version,
+
+        [Parameter(
+            HelpMessage = "Provider to download Java from"
+        )]
+        [ArgumentCompleter({
+                $WordToComplete = $args[2]
+                # Completers may run outside the module scope: call the private function inside the module
+                $ProviderNames = & (Get-Module -Name MyJavaManager | Select-Object -First 1) { (Get-JavaProviderFile).Keys }
+                $ProviderNames | Sort-Object | Where-Object -FilterScript { $_ -like "$WordToComplete*" }
+            })]
+        [string] $Provider = "Adoptium"
     )
 
     begin {
         $InformationPreference = "Continue"
         $ErrorActionPreference = "Stop"
-        $AvailableVersions = [AdoptiumApi]::GetAvailableFeatureVersions()
-        $LtsVersions = [AdoptiumApi]::GetAvailableLtsVersions()
+        $ProviderFiles = Get-JavaProviderFile
+        if (-not $ProviderFiles.ContainsKey($Provider)) {
+            Write-Error -Message ("Java provider `"$Provider`" not found. Available providers: " + (($ProviderFiles.Keys | Sort-Object) -join ", ") +
+                ". To add a provider, put its JSON file in `"" + (Join-Path -Path $HOME -ChildPath ".java_packages\providers") + "`".")
+        }
+        $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
+        $AvailableVersions = $JavaProvider.GetAvailableVersions()
+        $LtsVersions = @($JavaProvider.GetLtsVersions() | Where-Object -FilterScript { $_ -in $AvailableVersions })
         $DestinationDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"
+        # Vendors use the same directory names and Java versions: keep the packages of the other providers apart
+        $IsDefaultProvider = $JavaProvider.Name -eq "Adoptium"
+        if (-not $IsDefaultProvider) {
+            $DestinationDirectory = Join-Path -Path $DestinationDirectory -ChildPath $JavaProvider.Name
+        }
     }
 
     process {
@@ -68,27 +98,34 @@ The package matches the architecture of the system (x64 or ARM64).
                 $Version = ($SelectedItem -split " ")[0]
             }
             else {
+                # Latest LTS version, or latest version if the provider has no LTS version
                 $Version = ($LtsVersions | Measure-Object -Maximum).Maximum
+                if (-not $Version) { $Version = ($AvailableVersions | Measure-Object -Maximum).Maximum }
             }
         }
 
-        $Package = New-Object -TypeName AdoptiumPackage -ArgumentList $Version
+        $Package = $JavaProvider.GetPackage($Version)
 
         if ($PSCmdlet.ShouldProcess($DestinationDirectory, ("Download and install Java package '{0}' to directory" -f $Package.Name))) {
             if (-not (Test-Path -Path $DestinationDirectory -PathType Container)) {
                 New-Item -Path $DestinationDirectory -ItemType Directory | Out-Null
             }
 
-            Write-Information -MessageData ("Downloading Java package `"{0}`"..." -f $Package.Name)
+            Write-Information -MessageData ("Downloading Java package `"" + $Package.Name + "`" from `"" + $Package.Uri + "`" (provider file `"" + $JavaProvider.Path + "`")...")
             $PackageObject = $Package.Download($DestinationDirectory)
             $PackagePath = $PackageObject.FullName
             Write-Information -MessageData "Java package installed in `"$PackagePath`"."
 
             try {
-                Add-JavaEntry -Path $PackagePath
+                $EntryParams = @{ Path = $PackagePath }
+                if (-not $IsDefaultProvider) {
+                    $EntryParams.CustomName = "{0}-{1}" -f $JavaProvider.Name, (Get-JavaVersion -Path $PackagePath)
+                }
+                Add-JavaEntry @EntryParams
             }
             catch {
-                Write-Error -Message ("Cannot add Java entry to the inventory file: {0}" -f $_.Exception.Message)
+                Write-Error -Message ("Cannot add Java entry to the inventory file: " + $_.Exception.Message +
+                    " The package stays installed: add it with Add-JavaEntry -Path `"$PackagePath`" -CustomName <name>.")
             }
         }
     }

@@ -65,7 +65,8 @@ function Set-EnvJavaHome {
         }
 
         if ($Target -ne "Process") {
-            $BatchPaths = Import-BatchPathsFromEnvPath -Target $Target
+            # @() keeps an array when the Path has a single entry: += would append to the string, without separator
+            $BatchPaths = @(Import-BatchPathsFromEnvPath -Target $Target)
             if ($BatchPaths -notcontains "%JAVA_HOME%\bin") {
                 if ($PSCmdlet.ShouldProcess("Path environment variable in '$Target' scope", "Add path '%JAVA_HOME%\bin'")) {
                     $BatchPaths += "%JAVA_HOME%\bin"

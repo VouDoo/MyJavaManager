@@ -23,7 +23,7 @@ $Docs = Join-Path -Path $ProjectRoot -ChildPath "docs"
     SourceClasses               = Get-ChildItem -Path "$Source\Classes" -Include "*.ps1" -Recurse -File | Sort-Object Name
     SourcePrivateFunctions      = Get-ChildItem -Path "$Source\Private" -Filter "*.ps1" -Recurse -File
     SourcePublicFunctions       = Get-ChildItem -Path "$Source\Public" -Filter "*.ps1" -Recurse -File
-    #SourceDataFiles             = Get-ChildItem -Path "$Source\Data"
+    SourceDataFiles             = Get-ChildItem -Path "$Source\Data"
     SourceManifest              = Join-Path -Path $Source -ChildPath "$ModuleName.psd1"
     # Tests
     Tests                       = $Tests

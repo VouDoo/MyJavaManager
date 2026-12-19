@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Provider` parameter on `Invoke-DownloadJavaPackage` to choose where Java is downloaded from: `Adoptium` (built-in, the default) or a provider described by a JSON file in `~\.java_packages\providers` (which can also replace the built-in Adoptium provider)
+
+### Changed
+
+- `Invoke-DownloadJavaPackage` installs the top-level directory of the downloaded archive, whatever its name, if it is a Java home directory
+
+### Fixed
+
+- `Switch-JavaVersion` no longer corrupts a `Path` that has a single entry (`%JAVA_HOME%\bin` was appended to it without separator, at each switch).
+  A `Path` that is already corrupted is not repaired: if new consoles do not find `java`, open "Edit environment variables for your account" in Windows, remove every `%JAVA_HOME%\bin` glued to the end of another entry of `Path`, then run `Switch-JavaVersion` again and open a new console
+
+### Security
+
+- `Invoke-DownloadJavaPackage` only downloads over HTTPS, redirects included (or from local files), checks that the checksum is a SHA256, and refuses archive entries that would be extracted outside the temporary folder
+
 ## [0.3.0] - 2026-11-20
 
 ### Added
