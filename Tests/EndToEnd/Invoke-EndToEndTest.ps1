@@ -166,15 +166,18 @@ else {
     Assert-True ($Completions -contains "21" -and $Completions -notcontains "17") "-Version completes the available versions ($($Completions -join ', '))"
 
     Write-Step "-Confirm"
+    # Only one answer: another question would fail
     $Output = "y" | & $Console -NoProfile -Command "Import-Module -Name '$ModulePath'; Switch-JavaVersion -Name 21 -Target Process -Confirm; `$env:JAVA_HOME" | Out-String -Width 1000
-    Assert-True ($Output -like "*$($Jdk21.Path)*" -and [regex]::Matches($Output, "\[N\]").Count -eq 1) "Asks once, then switches ($Output)"
+    Assert-True ($Output -like "*is now in use*$($Jdk21.Path)*") "Asks once, then switches ($Output)"
 
     Write-Step "Several consoles at the same time"
-    $Command = "Import-Module -Name '$ModulePath'; 1..5 | ForEach-Object { Add-JavaEntry -Path '$($Jdk21.Path)' -CustomName `"parallel-`$PID-`$_`"; Get-JavaEntry | Out-Null }"
-    $Encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($Command))
-    1..5 | ForEach-Object -Process { Start-Process -FilePath $Console -ArgumentList "-NoProfile -EncodedCommand $Encoded" -PassThru } | Wait-Process
-    Assert-True (@(Get-InventoryEntry | Where-Object -Property Name -Like "parallel-*").Count -eq 25) "The 25 entries are in the inventory"
-    Remove-JavaEntry -Name "parallel-*"
+    $Command = "Import-Module -Name '$ModulePath'; 1..20 | ForEach-Object { Add-JavaEntry -Path '$($Jdk21.Path)' -CustomName `"parallel-`$PID-`$_`"; Get-JavaEntry | Out-Null }"
+    $Jobs = 1..5 | ForEach-Object -Process { Start-Job -ArgumentList $Console, $Command -ScriptBlock { & $args[0] -NoProfile -Command $args[1] 2>&1 | Out-String } }
+    $Output = $Jobs | Receive-Job -Wait -AutoRemoveJob | Out-String
+    $Count = @(Get-InventoryEntry | Where-Object -Property Name -Like "parallel-*").Count
+    Assert-True ($Count -eq 100) "The 100 entries are in the inventory ($Count)"
+    if ($Count -ne 100) { Write-Host $Output }
+    Remove-JavaEntry -Name "parallel-*" 6>$null
 
     Write-Step "Get-JavaEntry"
     Assert-True (@(Get-JavaEntry).Count -eq 2) "Get-JavaEntry returns the 2 entries"

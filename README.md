@@ -160,7 +160,7 @@ Everything is in the folder `~\.myjavamanager`:
 | --- | --- |
 | `inventory.json` | The inventory, i.e. the list of your Java versions. |
 | `packages` | The Java packages installed with `Install-Java`. |
-| `inventory.json.lock` | Prevents two consoles from changing the inventory at the same time. |
+| `inventory.json.lock` | Prevents two consoles from using the inventory at the same time. |
 | `providers` | Your providers. |
 | `temp` | The downloads, during an installation only. |
 

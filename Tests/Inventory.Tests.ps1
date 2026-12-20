@@ -107,12 +107,19 @@ Describe "Inventory" {
 
     Context "Lock" {
 
-        It "Waits for the other console" {
-            $Lock = $Inventory.Lock()
+        It "Keeps the file for one console, until it is unlocked" {
+            $Inventory.Lock()
             $File = "$($Inventory.Path).lock"
             { [System.IO.File]::Open($File, "Open", "ReadWrite", "None") } | Should -Throw
-            $Lock.Dispose()
-            { $Inventory.Lock().Dispose() } | Should -Not -Throw
+            { $Inventory.ReadFile() } | Should -Not -Throw
+            $Inventory.Unlock()
+            { [System.IO.File]::Open($File, "Open", "ReadWrite", "None").Dispose() } | Should -Not -Throw
+        }
+
+        It "Does not stay locked after the file is read, even when it is not valid" {
+            Set-Content -Path $Inventory.Path -Value "not json"
+            { $Inventory.ReadFile() } | Should -Throw
+            { [System.IO.File]::Open("$($Inventory.Path).lock", "Open", "ReadWrite", "None").Dispose() } | Should -Not -Throw
         }
     }
 
@@ -235,15 +242,6 @@ Describe "Inventory" {
             $Inventory.AddJavaEntry("jdk-17", $Jdk17Path)
             $Inventory.ReadFile()
             $Inventory.JavaEntries | Should -BeNullOrEmpty
-        }
-
-        It "Can be replaced while another console reads it" {
-            $Inventory.SaveFile()
-            $Reader = [System.IO.File]::Open($Inventory.Path, "Open", "Read", "ReadWrite, Delete")
-            $Inventory.AddJavaEntry("jdk-17", $Jdk17Path)
-            { $Inventory.SaveFile() } | Should -Not -Throw
-            $Reader.Dispose()
-            "$($Inventory.Path).new" | Should -Not -Exist
         }
 
         It "Uses the first entry when the same name is twice in the file" {

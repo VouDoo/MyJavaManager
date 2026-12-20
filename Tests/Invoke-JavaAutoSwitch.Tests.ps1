@@ -96,7 +96,8 @@ Describe "Invoke-JavaAutoSwitch" {
                     Add-Member -MemberType ScriptMethod -Name SaveFile -Value { } -PassThru |
                     Add-Member -MemberType ScriptMethod -Name AssertNewName -Value { } -PassThru |
                     Add-Member -MemberType ScriptMethod -Name AddJavaEntry -Value { } -PassThru |
-                    Add-Member -MemberType ScriptMethod -Name Lock -Value { [System.IO.MemoryStream]::new() } -PassThru
+                    Add-Member -MemberType ScriptMethod -Name Lock -Value { } -PassThru |
+                    Add-Member -MemberType ScriptMethod -Name Unlock -Value { } -PassThru
             }
             Set-Location -Path "java99"
             Invoke-JavaAutoSwitch

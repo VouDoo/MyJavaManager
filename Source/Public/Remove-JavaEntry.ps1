@@ -136,14 +136,14 @@ function Remove-JavaEntry {
                 }
 
                 if ($PSCmdlet.ShouldProcess($Inventory.Path, "Remove Java entry '$EntryName' from the inventory file")) {
-                    $Lock = $Inventory.Lock()
+                    $Inventory.Lock()
                     try {
                         $Inventory.ReadFile()
                         $Inventory.RemoveJavaEntry($EntryName)
                         $Inventory.SaveFile()
                     }
                     finally {
-                        $Lock.Dispose()
+                        $Inventory.Unlock()
                     }
                     Write-Information -MessageData "Java entry `"$EntryName`" removed."
                 }

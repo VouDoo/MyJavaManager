@@ -79,7 +79,7 @@ function Add-JavaEntry {
             $Inventory.AssertNewName($Name)
 
             if ($PSCmdlet.ShouldProcess($Inventory.Path, "Add Java entry '$Name' to inventory file")) {
-                $Lock = $Inventory.Lock()
+                $Inventory.Lock()
                 try {
                     $Inventory.ReadFile()
                     $Inventory.AssertNewName($Name)
@@ -87,7 +87,7 @@ function Add-JavaEntry {
                     $Inventory.SaveFile()
                 }
                 finally {
-                    $Lock.Dispose()
+                    $Inventory.Unlock()
                 }
                 Write-Information -MessageData "Java entry `"$Name`" added."
 
