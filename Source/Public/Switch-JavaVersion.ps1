@@ -20,7 +20,7 @@ function Switch-JavaVersion {
     Where the change is saved: User (for your user, the default), Machine (for all users, requires administrator rights) or Process (for the current console only).
 
     .INPUTS
-    None. You cannot pipe objects to Switch-JavaVersion.
+    System.Object. Java entry objects, as returned by Get-JavaEntry.
 
     .OUTPUTS
     System.Void. None.
@@ -52,6 +52,9 @@ function Switch-JavaVersion {
 
     Use the Java version from the given path to a Java home directory in default scope (user scope).
 
+    .LINK
+    https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Switch-JavaVersion.md
+
     #>
 
     [OutputType([void])]
@@ -63,6 +66,7 @@ function Switch-JavaVersion {
         [Parameter(
             ParameterSetName = "UseInventory",
             Position = 0,
+            ValueFromPipelineByPropertyName = $true,
             HelpMessage = "Name of the Java entry from the inventory file to use"
         )]
         [ArgumentCompleter({
@@ -120,7 +124,7 @@ function Switch-JavaVersion {
             $Version = Get-JavaVersion -Path $Path
 
             if ($PSCmdlet.ShouldProcess("Java home directory in '$Target' scope", "Use $Path")) {
-                Set-EnvJavaHome -Path $Path -Target $Target
+                Set-EnvJavaHome -Path $Path -Target $Target -Confirm:$false
                 $Message = "Java version `"$Version`" is now in use."
                 if ($Target -ne "Process") { $Message += " The other consoles already open keep their Java version." }
                 Write-Information -MessageData $Message

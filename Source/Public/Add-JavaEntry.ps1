@@ -30,6 +30,9 @@ function Add-JavaEntry {
 
     Add java entry to the inventory with custom name.
 
+    .LINK
+    https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Add-JavaEntry.md
+
     #>
 
     [OutputType([void])]
@@ -73,13 +76,19 @@ function Add-JavaEntry {
             $Inventory = New-Object -TypeName Inventory
             $Inventory.ReadFile()
 
-            if ($Inventory.JavaEntryExists($Name)) {
-                Write-Error -Message "Java entry `"$Name`" already exists."
-            }
+            $Inventory.AssertNewName($Name)
 
             if ($PSCmdlet.ShouldProcess($Inventory.Path, "Add Java entry '$Name' to inventory file")) {
-                $Inventory.AddJavaEntry($Name, $Path)
-                $Inventory.SaveFile()
+                $Inventory.Lock()
+                try {
+                    $Inventory.ReadFile()
+                    $Inventory.AssertNewName($Name)
+                    $Inventory.AddJavaEntry($Name, $Path)
+                    $Inventory.SaveFile()
+                }
+                finally {
+                    $Inventory.Unlock()
+                }
                 Write-Information -MessageData "Java entry `"$Name`" added."
 
                 # The project of the current location may need this Java version: let the next prompt switch to it,

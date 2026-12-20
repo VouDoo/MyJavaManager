@@ -37,6 +37,9 @@ function Install-Java {
 
     Download and install Java 21 from Adoptium in ~\.myjavamanager\packages.
 
+    .LINK
+    https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Install-Java.md
+
     #>
 
     [OutputType([void])]
@@ -47,7 +50,15 @@ function Install-Java {
             Position = 0,
             HelpMessage = "Version of Java to download"
         )]
-        [int] $Version,
+        [ArgumentCompleter({
+                $WordToComplete = $args[2]
+                $ProviderName = if ($args[4].Provider) { $args[4].Provider } else { "Adoptium" }
+                # Completers may run outside the module scope: call the private function inside the module
+                & (Get-Module -Name MyJavaManager | Select-Object -First 1) {
+                    [JavaProvider]::new((Get-JavaProviderFile)[$args[0]]).GetAvailableVersions() | Sort-Object -Descending
+                } $ProviderName | Where-Object -FilterScript { "$_" -like "$WordToComplete*" }
+            })]
+        [string] $Version,
 
         [Parameter(
             HelpMessage = "Provider to download Java from"
@@ -72,7 +83,7 @@ function Install-Java {
                 Write-Error -Message ("Java provider `"$Provider`" not found. Available providers: " + (($ProviderFiles.Keys | Sort-Object) -join ", ") +
                     ". To add a provider, put its JSON file in `"" + (Join-Path -Path $HOME -ChildPath ".myjavamanager\providers") + "`".")
             }
-            $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
+            $JavaProvider = [JavaProvider]::new($ProviderFiles[$Provider])
             $AvailableVersions = $JavaProvider.GetAvailableVersions()
             $LtsVersions = @($JavaProvider.GetLtsVersions() | Where-Object -FilterScript { $_ -in $AvailableVersions })
             $DestinationDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager\packages"
@@ -85,6 +96,9 @@ function Install-Java {
             }
 
             if ($Version) {
+                if ($Version -notmatch "^\d+$") {
+                    Write-Error -Message "`"$Version`" is not valid: give only the first number of the Java version, e.g. 21, to install its latest update."
+                }
                 if ($Version -notin $AvailableVersions) {
                     Write-Error -Message ("Java version $Version is not available. Available versions: {0}." -f ($AvailableVersions -join ", "))
                 }
@@ -117,13 +131,19 @@ function Install-Java {
 
             if ($PSCmdlet.ShouldProcess($DestinationDirectory, ("Download and install Java package '{0}' to directory" -f $Package.Name))) {
                 if (-not (Test-Path -Path $DestinationDirectory -PathType Container)) {
-                    New-Item -Path $DestinationDirectory -ItemType Directory | Out-Null
+                    New-Item -Path $DestinationDirectory -ItemType Directory -Confirm:$false | Out-Null
                 }
 
                 Write-Information -MessageData ("Downloading Java package `"" + $Package.Name + "`" from `"" + $Package.Uri + "`" (provider file `"" + $JavaProvider.Path + "`")...")
+                $ConfirmPreference = "None"  # Already asked above
                 $PackageObject = $Package.Download($DestinationDirectory, (Join-Path -Path $HOME -ChildPath ".myjavamanager\temp"))
                 $PackagePath = $PackageObject.FullName
                 Write-Information -MessageData "Java package installed in `"$PackagePath`"."
+
+                if ((Get-JavaEntry).Path -contains $PackagePath) {
+                    Write-Information -MessageData "It was already in the inventory."  # Its directory had been removed
+                    return
+                }
 
                 try {
                     $EntryParams = @{ Path = $PackagePath }

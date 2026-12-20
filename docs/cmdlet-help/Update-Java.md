@@ -1,7 +1,7 @@
 ﻿---
 external help file: MyJavaManager-help.xml
 Module Name: MyJavaManager
-online version:
+online version: https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Update-Java.md
 schema: 2.0.0
 ---
 
@@ -13,7 +13,7 @@ Update the installed Java versions.
 ## SYNTAX
 
 ```
-Update-Java [-RemoveOld] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-Java [-RemoveOld] [[-Version] <Int32[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -39,6 +39,13 @@ Update-Java -RemoveOld
 
 Install the latest update of the installed Java versions, and remove the previous ones.
 
+### EXAMPLE 3
+```
+Update-Java -Version 21
+```
+
+Install the latest update of Java 21 only.
+
 ## PARAMETERS
 
 ### -RemoveOld
@@ -52,6 +59,22 @@ Aliases:
 Required: False
 Position: Named
 Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Version
+Versions of Java to update, such as 21.
+Without it, all of them are updated.
+
+```yaml
+Type: Int32[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 1
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -99,3 +122,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## NOTES
 
 ## RELATED LINKS
+
+[https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Update-Java.md](https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Update-Java.md)
+

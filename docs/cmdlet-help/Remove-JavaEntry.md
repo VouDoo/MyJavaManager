@@ -1,7 +1,7 @@
 ﻿---
 external help file: MyJavaManager-help.xml
 Module Name: MyJavaManager
-online version:
+online version: https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Remove-JavaEntry.md
 schema: 2.0.0
 ---
 
@@ -13,13 +13,13 @@ Remove a Java entry.
 ## SYNTAX
 
 ```
-Remove-JavaEntry [[-Name] <String>] [-RemoveDirectory] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-JavaEntry [[-Name] <String[]>] [-RemoveDirectory] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Remove a Java entry from the inventory file.
 Optionally, also remove its Java home directory from the disk.
-With several entries from the pipeline, the ones that cannot be removed are kept, and reported at the end.
+With several entries, the ones that cannot be removed are kept, and reported at the end.
 
 ## EXAMPLES
 
@@ -39,7 +39,7 @@ Remove a Java entry from the inventory file and its Java home directory from the
 
 ### EXAMPLE 3
 ```
-Get-JavaEntry | Where-Object -Property Name -Like "Zulu*" | Remove-JavaEntry -RemoveDirectory
+Remove-JavaEntry -Name Zulu* -RemoveDirectory
 ```
 
 Remove several Java entries from the inventory file and their Java home directories from the disk.
@@ -47,11 +47,12 @@ Remove several Java entries from the inventory file and their Java home director
 ## PARAMETERS
 
 ### -Name
-Name of the Java entry to remove from the inventory file.
+Names of the Java entries to remove from the inventory file.
+Wildcards are allowed.
 Without it, select the Java entry from a menu.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: (All)
 Aliases:
 
@@ -59,7 +60,7 @@ Required: False
 Position: 1
 Default value: None
 Accept pipeline input: True (ByPropertyName)
-Accept wildcard characters: False
+Accept wildcard characters: True
 ```
 
 ### -RemoveDirectory
@@ -123,3 +124,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## NOTES
 
 ## RELATED LINKS
+
+[https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Remove-JavaEntry.md](https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Remove-JavaEntry.md)
+

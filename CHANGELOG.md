@@ -11,15 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Switch-JavaVersion` accepts a Java version (e.g. `Switch-JavaVersion 21`), and uses its latest update in the inventory
 - `Switch-JavaVersion -Target Machine` warns when Java is in your user folder, where the other users may not be able to use it
+- `Update-Java -Version` updates only some Java versions
+- `Remove-JavaEntry` accepts wildcards and several names, and `Switch-JavaVersion` accepts a Java entry from the pipeline
+- Tab completion of the available versions for `Install-Java -Version`, and `Get-Help -Online` for every command
 
 ### Changed
 
+- `Update-Java` tells when there is nothing to update, and warns about the Java entries whose directory is missing
+- Clearer messages when a Java entry already exists, when the version given to `Install-Java` is not valid (e.g. `21.0.2`), and when a provider file is not valid
+- Empty lines at the beginning of a `.myjavarc` file are skipped
 - `Install-Java` tells when the latest update is already installed, instead of an error
 - `Enable-JavaAutoSwitch` switches to the Java version of the project as soon as it is installed, without leaving the project
 - `Switch-JavaVersion -Target Machine` tells to run PowerShell as administrator when the rights are missing
 
 ### Fixed
 
+- Several consoles can change the inventory at the same time: no entry is lost, and the file stays valid
+- `Update-Java` no longer replaces an update that is newer than the one of the provider
+- `-Confirm` asks once for each change, instead of asking for internal steps too
+- `Install-Java 20.6` is refused, instead of installing Java 21
 - `-ErrorAction` is no longer ignored, and an error of a command no longer stops the script that runs it
 - `Update-Java` no longer changes the Java version of the console in a project, nor the one used when leaving it
 - `Install-Java` without `-Version` installs the latest LTS version, as documented, when the console cannot show a menu. The other commands ask for the name, instead of a technical error

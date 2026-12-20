@@ -6,7 +6,7 @@ BeforeAll {
     Get-ChildItem -Path (Join-Path -Path $SourceDirectory -ChildPath "Classes") -Filter "*.ps1" | Sort-Object -Property Name | ForEach-Object -Process {
         . $_.FullName
     }
-    foreach ($Function in "Get-JavaProviderFile", "Get-JavaVersion", "Test-JavaHomeDirectory") {
+    foreach ($Function in "Get-JavaProviderFile", "Get-JavaVersion", "Test-JavaHomeDirectory", "Test-NewerJavaPackage") {
         . (Join-Path -Path $SourceDirectory -ChildPath "Private/Java/$Function.ps1")
     }
     foreach ($Function in "Get-JavaEntry", "Install-Java", "Remove-JavaEntry", "Switch-JavaVersion", "Update-Java") {
@@ -148,9 +148,30 @@ Describe "Update-Java" {
 
     It "Does nothing when the inventory is empty" {
         Mock -CommandName Get-JavaEntry
-        Update-Java
+        "$(Update-Java 6>&1)" | Should -BeLike "*nothing to update*"
         Should -Invoke -CommandName Install-Java -Times 0 -Exactly
         Should -Invoke -CommandName Write-Warning -Times 0 -Exactly
+    }
+
+    It "Updates only the Java versions of -Version" {
+        Update-Java -Version 17, 25 6>$null
+        Should -Invoke -CommandName Install-Java -Times 0 -Exactly
+        Update-Java -Version 17, 21 6>$null
+        Should -Invoke -CommandName Install-Java -Times 1 -Exactly
+    }
+
+    It "Keeps an update that is newer than the one of the provider" {
+        Mock -CommandName Get-JavaEntry -MockWith { New-TestEntry -Name "newer" -Path "jdk-21.0.14" }
+        "$(Update-Java -RemoveOld 6>&1)" | Should -BeLike "*`"newer`" is newer*"
+        Should -Invoke -CommandName Install-Java -Times 0 -Exactly
+        Should -Invoke -CommandName Remove-JavaEntry -Times 0 -Exactly
+    }
+
+    It "Warns about a Java entry whose directory is missing" {
+        Mock -CommandName Test-JavaHomeDirectory -MockWith { $false }
+        Update-Java 6>$null
+        Should -Invoke -CommandName Install-Java -Times 0 -Exactly
+        Should -Invoke -CommandName Write-Warning -Times 1 -Exactly
     }
 
     It "Skips the providers without an API" {

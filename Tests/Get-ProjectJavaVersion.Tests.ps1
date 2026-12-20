@@ -19,6 +19,13 @@ Describe "Get-ProjectJavaVersion" {
         Get-ProjectJavaVersion -Path $Directory | Should -Be "21"
     }
 
+    It "Skips the empty lines" {
+        $Other = Join-Path -Path $TestDrive -ChildPath "other"
+        New-Item -Path $Other -ItemType Directory | Out-Null
+        Set-Content -Path (Join-Path -Path $Other -ChildPath ".myjavarc") -Value "", " 17 ", "21"
+        Get-ProjectJavaVersion -Path $Other | Should -Be "17"
+    }
+
     It "Returns nothing outside a project" {
         Get-ProjectJavaVersion -Path $TestDrive | Should -BeNullOrEmpty
     }

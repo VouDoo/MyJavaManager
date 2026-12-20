@@ -40,7 +40,7 @@ function Get-ProjectJavaVersion {
             $File = Join-Path -Path $Directory.FullName -ChildPath ".myjavarc"
             if (Test-Path -LiteralPath $File -PathType Leaf) {
                 Write-Debug -Message "Java version of the project read from `"$File`"."
-                return "$(Get-Content -LiteralPath $File -TotalCount 1)".Trim()
+                return "$(Get-Content -LiteralPath $File | Where-Object -FilterScript { $_.Trim() } | Select-Object -First 1)".Trim()
             }
         }
     }

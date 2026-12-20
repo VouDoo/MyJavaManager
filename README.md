@@ -160,6 +160,7 @@ Everything is in the folder `~\.myjavamanager`:
 | --- | --- |
 | `inventory.json` | The inventory, i.e. the list of your Java versions. |
 | `packages` | The Java packages installed with `Install-Java`. |
+| `inventory.json.lock` | Prevents two consoles from using the inventory at the same time. |
 | `providers` | Your providers. |
 | `temp` | The downloads, during an installation only. |
 
@@ -307,6 +308,7 @@ To install the latest update of the Java versions that you installed with `Insta
 ```powershell
 Update-Java              # Keep the previous updates
 Update-Java -RemoveOld   # Remove them, and their directories from the disk
+Update-Java -Version 21  # Update Java 21 only
 ```
 
 Each Java version is updated from the same provider, and stays on the same version: Java 21.0.9 is updated to the latest Java 21, never to Java 25.
@@ -344,7 +346,7 @@ To remove a Java version from the inventory, use `Remove-JavaEntry`.
 ```powershell
 Remove-JavaEntry -Name MyJava17
 Remove-JavaEntry -Name jdk-11.0.13.0 -RemoveDirectory   # Also remove its directory from the disk
-Get-JavaEntry | Where-Object Name -Like 'Zulu*' | Remove-JavaEntry   # Remove several versions
+Remove-JavaEntry -Name Zulu*                            # Remove several versions
 ```
 
 With `-RemoveDirectory`, nothing is removed if the directory is not a Java home directory, if it is the current `JAVA_HOME`, or if one of its files is in use.
@@ -369,7 +371,7 @@ _Every command that changes something supports `-WhatIf` and `-Confirm`. To hide
 
 Read help files in [docs/cmdlet-help](docs/cmdlet-help).
 
-You can also use [the `Get-Help` Cmdlet](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/get-help) to obtain more information about a command.
+You can also use [the `Get-Help` Cmdlet](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/get-help) to obtain more information about a command, or open its page with `Get-Help Install-Java -Online`.
 
 ---
 
