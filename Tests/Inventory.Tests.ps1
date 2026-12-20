@@ -30,8 +30,8 @@ Describe "Inventory" {
 
     Context "Default values" {
 
-        It "Uses MyJavaManager.json in the home directory by default" {
-            [Inventory]::new().Path | Should -Be (Join-Path -Path $HOME -ChildPath "MyJavaManager.json")
+        It "Uses inventory.json in .java_packages by default" {
+            [Inventory]::new().Path | Should -Be (Join-Path -Path $HOME -ChildPath ".java_packages\inventory.json")
         }
 
         It "Has no Java entries" {
@@ -139,6 +139,12 @@ Describe "Inventory" {
     }
 
     Context "SaveFile and ReadFile" {
+
+        It "Creates the directory of the file" {
+            $Inventory.Path = Join-Path -Path $TestDrive -ChildPath "new/inventory.json"
+            $Inventory.SaveFile()
+            $Inventory.FileExists() | Should -BeTrue
+        }
 
         It "Round-trips several entries" {
             $Inventory.AddJavaEntry("jdk-11", $Jdk11Path)

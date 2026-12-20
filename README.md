@@ -130,7 +130,8 @@ Extract it to your user modules directory:
 The fastest way to use the module is to import it from your [PowerShell profile](https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles) (run `$PROFILE` to get its path).
 Then, each time you will open your PowerShell console, the module will be automatically imported.
 
-Your Java versions are stored in the inventory file `~\MyJavaManager.json`.
+Everything is in the folder `~\.java_packages`: the list of your Java versions (`inventory.json`), the packages and your providers.
+Before 0.9.0, the list was in `~\MyJavaManager.json`: it is moved when the module is imported.
 
 ### Download Java
 
