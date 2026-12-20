@@ -18,12 +18,12 @@ function Get-JavaEntry {
     .EXAMPLE
     PS> Get-JavaEntry
 
-    Name           Path                                       InUse
-    ----           ----                                       -----
-    jdk-8.0.3120.7 C:\Users\user\.java_packages\jdk8u312-b07  False
-    jdk-11.0.13.0  C:\Users\user\.java_packages\jdk-11.0.13+8 False
-    jdk-17.0.1.0   C:\Users\user\.java_packages\jdk-17.0.1+12  True
-    my_jdk         C:\Users\user\.java_packages\jdk-17.0.1+12  True
+    Name           Path                                                InUse
+    ----           ----                                                -----
+    jdk-8.0.3120.7 C:\Users\user\.myjavamanager\packages\jdk8u312-b07  False
+    jdk-11.0.13.0  C:\Users\user\.myjavamanager\packages\jdk-11.0.13+8 False
+    jdk-17.0.1.0   C:\Users\user\.myjavamanager\packages\jdk-17.0.1+12  True
+    my_jdk         C:\Users\user\.myjavamanager\packages\jdk-17.0.1+12  True
 
     Get all the Java entries from the inventory file.
 

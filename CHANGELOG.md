@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-20
+
+### Changed
+
+- The folder of the module is now `~\.myjavamanager` instead of `~\.java_packages`, with the packages in `packages` and the downloads in `temp`.
+  The inventory file and your providers are moved when the module is imported. The Java packages already installed stay in `~\.java_packages` and still work, and `Update-Java` installs their updates in the new folder.
+  If you use both Windows PowerShell 5.1 and PowerShell 7, update the module in both: the previous versions do not find the moved files
+
 ## [0.9.1] - 2026-12-20
 
 ### Added
@@ -152,7 +160,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release of the module
 
-[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.0...v0.8.1

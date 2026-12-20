@@ -130,8 +130,17 @@ Extract it to your user modules directory:
 The fastest way to use the module is to import it from your [PowerShell profile](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles) (run `$PROFILE` to get its path).
 Then, each time you will open your PowerShell console, the module will be automatically imported.
 
-Everything is in the folder `~\.java_packages`: the inventory, i.e. the list of your Java versions (`inventory.json`), the packages and your providers.
-Before 0.9.0, the list was in `~\MyJavaManager.json`: it is moved when the module is imported.
+Everything is in the folder `~\.myjavamanager`:
+
+| Path | Content |
+| --- | --- |
+| `inventory.json` | The inventory, i.e. the list of your Java versions. |
+| `packages` | The Java packages installed with `Install-Java`. |
+| `providers` | Your providers. |
+| `temp` | The downloads, during an installation only. |
+
+Before 0.10.0, this folder was `~\.java_packages`. When the module is imported, your inventory and your providers are moved, but not the packages: `JAVA_HOME` and other programs may use their paths.
+They still work, `Update-Java` installs their updates in the new folder, and you can delete `~\.java_packages` once it is empty.
 
 ### Download Java
 
@@ -143,8 +152,8 @@ Install-Java -Version 21
 
 - Without `-Version`, a menu lets you pick the version (LTS versions are marked, e.g. `21 (LTS)`).
   In a non-interactive session, the latest LTS (Long-Term Support) version is downloaded.
-- The package is installed in `~\.java_packages`, and an entry is added to the inventory.
-  With a provider other than `Adoptium`, the provider name is added to both: `~\.java_packages\Zulu`, and an entry like `Zulu-jdk-21.0.5.0`.
+- The package is installed in `~\.myjavamanager\packages`, and an entry is added to the inventory.
+  With a provider other than `Adoptium`, the provider name is added to both: `~\.myjavamanager\packages\Zulu`, and an entry like `Zulu-jdk-21.0.5.0`.
 - The package matches the architecture of your system (x64 or ARM64).
 - `-Provider` picks where Java is downloaded from: a built-in provider (`Adoptium` by default) or a [provider you add](#add-a-provider).
 
@@ -157,7 +166,7 @@ The available versions are read from the vendors, so new Java versions show up w
 
 ### Add a provider
 
-A provider is a JSON file in `~\.java_packages\providers` (create the folder). Its file name is the provider name: `Microsoft.json` is used with `-Provider Microsoft`.
+A provider is a JSON file in `~\.myjavamanager\providers` (create the folder). Its file name is the provider name: `Microsoft.json` is used with `-Provider Microsoft`.
 A file named after a built-in provider (e.g. `Zulu.json`) replaces it.
 
 > [!WARNING]

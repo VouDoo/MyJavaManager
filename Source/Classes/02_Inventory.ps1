@@ -1,5 +1,5 @@
 class Inventory {
-    [string] $Path = (Join-Path -Path $HOME -ChildPath ".java_packages\inventory.json")
+    [string] $Path = (Join-Path -Path $HOME -ChildPath ".myjavamanager\inventory.json")
     [string] $Encoding = "UTF8"
     [InventoryEntry[]] $JavaEntries
 

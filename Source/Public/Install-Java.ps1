@@ -13,7 +13,7 @@ function Install-Java {
     Version of Java to download.
 
     .PARAMETER Provider
-    Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named after a built-in provider replaces it).
+    Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.myjavamanager\providers (a file named after a built-in provider replaces it).
 
     .INPUTS
     None. You cannot pipe objects to Install-Java.
@@ -26,17 +26,17 @@ function Install-Java {
 
     If in interactive PowerShell session, select a version of Java using menu.
     Else, pick the latest LTS (Long-Term Support) version of Java.
-    Download and install the Java package in the .java_packages folder.
+    Download and install the Java package in ~\.myjavamanager\packages.
 
     .EXAMPLE
     PS> Install-Java -Version 11
 
-    Download and install Java 11 in the .java_packages folder.
+    Download and install Java 11 in ~\.myjavamanager\packages.
 
     .EXAMPLE
     PS> Install-Java -Version 21 -Provider Adoptium
 
-    Download and install Java 21 from Adoptium in the .java_packages folder.
+    Download and install Java 21 from Adoptium in ~\.myjavamanager\packages.
 
     #>
 
@@ -67,16 +67,18 @@ function Install-Java {
         $ProviderFiles = Get-JavaProviderFile
         if (-not $ProviderFiles.ContainsKey($Provider)) {
             Write-Error -Message ("Java provider `"$Provider`" not found. Available providers: " + (($ProviderFiles.Keys | Sort-Object) -join ", ") +
-                ". To add a provider, put its JSON file in `"" + (Join-Path -Path $HOME -ChildPath ".java_packages\providers") + "`".")
+                ". To add a provider, put its JSON file in `"" + (Join-Path -Path $HOME -ChildPath ".myjavamanager\providers") + "`".")
         }
         $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
         $AvailableVersions = $JavaProvider.GetAvailableVersions()
         $LtsVersions = @($JavaProvider.GetLtsVersions() | Where-Object -FilterScript { $_ -in $AvailableVersions })
-        $DestinationDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"
+        $DestinationDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager\packages"
+        $OldDestinationDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"  # Before 0.10.0
         # Vendors use the same directory names and Java versions: keep the packages of the other providers apart
         $IsDefaultProvider = $JavaProvider.Name -eq "Adoptium"
         if (-not $IsDefaultProvider) {
             $DestinationDirectory = Join-Path -Path $DestinationDirectory -ChildPath $JavaProvider.Name
+            $OldDestinationDirectory = Join-Path -Path $OldDestinationDirectory -ChildPath $JavaProvider.Name
         }
     }
 
@@ -104,6 +106,9 @@ function Install-Java {
         }
 
         $Package = $JavaProvider.GetPackage($Version)
+        if (Test-Path -Path (Join-Path -Path $OldDestinationDirectory -ChildPath $Package.GetDirectoryName())) {
+            Write-Error -Message ("Package `"{0}`" already exists in directory `"{1}`"." -f $Package.Name, $OldDestinationDirectory)
+        }
 
         if ($PSCmdlet.ShouldProcess($DestinationDirectory, ("Download and install Java package '{0}' to directory" -f $Package.Name))) {
             if (-not (Test-Path -Path $DestinationDirectory -PathType Container)) {
@@ -111,7 +116,7 @@ function Install-Java {
             }
 
             Write-Information -MessageData ("Downloading Java package `"" + $Package.Name + "`" from `"" + $Package.Uri + "`" (provider file `"" + $JavaProvider.Path + "`")...")
-            $PackageObject = $Package.Download($DestinationDirectory)
+            $PackageObject = $Package.Download($DestinationDirectory, (Join-Path -Path $HOME -ChildPath ".myjavamanager\temp"))
             $PackagePath = $PackageObject.FullName
             Write-Information -MessageData "Java package installed in `"$PackagePath`"."
 

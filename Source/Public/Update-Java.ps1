@@ -46,22 +46,22 @@ function Update-Java {
     }
 
     process {
-        $PackagesDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"
+        $PackagesDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager\packages"
+        $PackagesDirectories = $PackagesDirectory, (Join-Path -Path $HOME -ChildPath ".java_packages")  # The second one before 0.10.0
         $ProviderFiles = Get-JavaProviderFile
 
-        # Install-Java uses .java_packages for Adoptium, and .java_packages\<provider> for the others
+        # Install-Java uses the packages directory for Adoptium, and its subdirectory <provider> for the others
         $Installed = Get-JavaEntry | Where-Object -FilterScript { Test-JavaHomeDirectory -Path $_.Path } | ForEach-Object -Process {
             $Directory = Split-Path -Path $_.Path -Parent
-            $Provider = if ($Directory -eq $PackagesDirectory) { "Adoptium" }
-            elseif ((Split-Path -Path $Directory -Parent) -eq $PackagesDirectory) { Split-Path -Path $Directory -Leaf }
+            $Provider = if ($Directory -in $PackagesDirectories) { "Adoptium" }
+            elseif ((Split-Path -Path $Directory -Parent) -in $PackagesDirectories) { Split-Path -Path $Directory -Leaf }
 
             if ($Provider -and $ProviderFiles.ContainsKey($Provider)) {
                 [pscustomobject]@{
-                    Name      = $_.Name
-                    Path      = $_.Path
-                    Directory = $Directory
-                    Provider  = $Provider
-                    Version   = ([version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-")).Major
+                    Name     = $_.Name
+                    Path     = $_.Path
+                    Provider = $Provider
+                    Version  = ([version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-")).Major
                 }
             }
         }
@@ -77,10 +77,12 @@ function Update-Java {
                 }
 
                 $Package = $JavaProvider.GetPackage($Version)
-                $Path = Join-Path -Path $Group.Group[0].Directory -ChildPath $Package.GetDirectoryName()
-                $OldEntries = @($Group.Group | Where-Object -Property Path -NE $Path)
+                $Directory = if ($Provider -eq "Adoptium") { $PackagesDirectory } else { Join-Path -Path $PackagesDirectory -ChildPath $Provider }
+                $Path = Join-Path -Path $Directory -ChildPath $Package.GetDirectoryName()
+                # Compare the names only: the latest update may be in the directory used before 0.10.0
+                $OldEntries = @($Group.Group | Where-Object -FilterScript { (Split-Path -Path $_.Path -Leaf) -ne $Package.GetDirectoryName() })
 
-                if ($Path -in $Group.Group.Path) {
+                if ($OldEntries.Count -lt $Group.Count) {
                     Write-Information -MessageData "Java $Version from $Provider is up to date."
                 }
                 elseif (Test-Path -Path $Path) {

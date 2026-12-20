@@ -7,7 +7,7 @@ function Get-JavaProviderFile {
 
     .DESCRIPTION
     Get the JSON files of the providers Java can be downloaded from:
-    the built-in ones of the module, then the user ones in ~\.java_packages\providers.
+    the built-in ones of the module, then the user ones in ~\.myjavamanager\providers.
     A user provider replaces a built-in provider of the same name.
 
     .PARAMETER Directory
@@ -38,7 +38,7 @@ function Get-JavaProviderFile {
         )]
         [string[]] $Directory = @(
             (Join-Path -Path $PSScriptRoot -ChildPath "Providers"),
-            (Join-Path -Path $HOME -ChildPath ".java_packages\providers")
+            (Join-Path -Path $HOME -ChildPath ".myjavamanager\providers")
         )
     )
 
