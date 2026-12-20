@@ -42,7 +42,6 @@ function Update-Java {
     )
 
     begin {
-        $InformationPreference = "Continue"
         $ErrorActionPreference = "Stop"
     }
 
@@ -81,8 +80,13 @@ function Update-Java {
                 $Path = Join-Path -Path $Group.Group[0].Directory -ChildPath $Package.GetDirectoryName()
                 $OldEntries = @($Group.Group | Where-Object -Property Path -NE $Path)
 
-                if (Test-Path -Path $Path) {
+                if ($Path -in $Group.Group.Path) {
                     Write-Information -MessageData "Java $Version from $Provider is up to date."
+                }
+                elseif (Test-Path -Path $Path) {
+                    # Do not go on to -RemoveOld: no entry would be left for this Java version
+                    Write-Warning -Message "Java $Version from $Provider is skipped: directory `"$Path`" exists, but has no valid entry in the inventory. Add it with Add-JavaEntry -CustomName <name>, or remove it."
+                    continue
                 }
                 elseif ($PSCmdlet.ShouldProcess("Java $Version from $Provider", "Update to '$($Package.Name)'")) {
                     Install-Java -Version $Version -Provider $Provider

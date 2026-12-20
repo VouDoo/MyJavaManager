@@ -52,7 +52,6 @@ function Add-JavaEntry {
     )
 
     begin {
-        $InformationPreference = "Continue"
         $ErrorActionPreference = "Stop"
     }
 
@@ -71,10 +70,7 @@ function Add-JavaEntry {
         Write-Debug -Message "Java entry will be set with name `"$Name`"."
 
         $Inventory = New-Object -TypeName Inventory
-
-        if ($Inventory.FileExists()) {
-            $Inventory.ReadFile()
-        }
+        $Inventory.ReadFile()
 
         if ($Inventory.JavaEntryExists($Name)) {
             Write-Error -Message "Java entry `"$Name`" already exists."

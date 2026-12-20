@@ -63,8 +63,21 @@ Describe "Update-Java" {
 
     It "Installs nothing when the latest update is installed" {
         $LatestInstalled = $true
-        Update-Java 6>$null
+        Mock -CommandName Get-JavaEntry -MockWith {
+            New-TestEntry -Name "old" -Path "jdk-21.0.9"
+            New-TestEntry -Name "latest" -Path "jdk-21.0.13"
+        }
+        Update-Java -RemoveOld 6>$null
         Should -Invoke -CommandName Install-Java -Times 0 -Exactly
+        Should -Invoke -CommandName Remove-JavaEntry -Times 1 -Exactly -ParameterFilter { $Name -eq "old" }
+    }
+
+    It "Keeps the previous update when the latest one is installed but not in the inventory" {
+        $LatestInstalled = $true
+        Update-Java -RemoveOld 6>$null
+        Should -Invoke -CommandName Install-Java -Times 0 -Exactly
+        Should -Invoke -CommandName Remove-JavaEntry -Times 0 -Exactly
+        Should -Invoke -CommandName Write-Warning -Times 1 -Exactly
     }
 
     It "Removes nothing when the installation fails" {

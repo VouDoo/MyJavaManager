@@ -10,6 +10,9 @@ if ($PSVersionTable.PSEdition -eq "Core" -and -not $IsWindows) {
     throw "MyJavaManager only supports Windows."
 }
 
+# Show the messages of the commands by default. Set here and not in the commands, so that -InformationAction works.
+$InformationPreference = "Continue"
+
 # Move the inventory file of the versions before 0.9.0 to its current location
 $OldInventoryFile = Join-Path -Path $HOME -ChildPath "MyJavaManager.json"
 $InventoryFile = Join-Path -Path $HOME -ChildPath ".java_packages\inventory.json"
@@ -22,5 +25,3 @@ if ((Test-Path -LiteralPath $OldInventoryFile) -and -not (Test-Path -LiteralPath
         Write-Warning -Message "Cannot move the inventory file `"$OldInventoryFile`" to `"$InventoryFile`": $($_.Exception.Message)"
     }
 }
-
-#using namespace System.Management.Automation

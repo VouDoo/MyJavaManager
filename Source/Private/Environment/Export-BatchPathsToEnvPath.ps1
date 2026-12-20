@@ -24,13 +24,13 @@ function Export-BatchPathsToEnvPath {
     System.Void. None.
 
     .EXAMPLE
-    PS> Export-BatchPathsToEnvPath -Value $ArrayOfPaths -Target Machine
+    PS> Export-BatchPathsToEnvPath -Paths $ArrayOfPaths -Target Machine
 
     Set Path environment variables with the given paths.
 
     .LINK
     - Batch "Windows Environment Variables" documentation: https://ss64.com/nt/syntax-variables.html
-    - PowerShell "working with registry entries" documentation: https://docs.microsoft.com/en-us/powershell/scripting/samples/working-with-registry-entries
+    - PowerShell "working with registry entries" documentation: https://learn.microsoft.com/en-us/powershell/scripting/samples/working-with-registry-entries
 
     #>
 

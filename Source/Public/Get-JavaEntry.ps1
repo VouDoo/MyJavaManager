@@ -39,15 +39,10 @@ function Get-JavaEntry {
 
     process {
         $Inventory = New-Object -TypeName Inventory
-
-        if (-not $Inventory.FileExists()) {
-            Write-Error -Message "The inventory file does not exist."
-        }
-
         $Inventory.ReadFile()
 
         if (-not $Inventory.JavaEntries) {
-            Write-Error -Message "There is no Java entry in the inventory."
+            Write-Error -Message "There is no Java entry in the inventory. Add one with Install-Java or Add-JavaEntry."
         }
 
         $Inventory.JavaEntries | Select-Object -Property Name, Path, @{

@@ -7,7 +7,7 @@ function Install-Java {
 
     .DESCRIPTION
     Download and install a Java package from a provider (Adoptium by default) and add an associated entry to the inventory file.
-The package matches the architecture of the system (x64 or ARM64).
+    The package matches the architecture of the system (x64 or ARM64).
 
     .PARAMETER Version
     Version of Java to download.
@@ -26,17 +26,17 @@ The package matches the architecture of the system (x64 or ARM64).
 
     If in interactive PowerShell session, select a version of Java using menu.
     Else, pick the latest LTS (Long-Term Support) version of Java.
-    Download and install the Java package in the .java_package folder.
+    Download and install the Java package in the .java_packages folder.
 
     .EXAMPLE
     PS> Install-Java -Version 11
 
-    Download and install Java 11 in the .java_package folder.
+    Download and install Java 11 in the .java_packages folder.
 
     .EXAMPLE
     PS> Install-Java -Version 21 -Provider Adoptium
 
-    Download and install Java 21 from Adoptium in the .java_package folder.
+    Download and install Java 21 from Adoptium in the .java_packages folder.
 
     #>
 
@@ -63,7 +63,6 @@ The package matches the architecture of the system (x64 or ARM64).
     )
 
     begin {
-        $InformationPreference = "Continue"
         $ErrorActionPreference = "Stop"
         $ProviderFiles = Get-JavaProviderFile
         if (-not $ProviderFiles.ContainsKey($Provider)) {

@@ -83,17 +83,14 @@ class JavaProvider {
         Get the latest Windows JDK package of a Java feature version, for an architecture (x64 or ARM64).
         #>
 
-        $Architecture = $this.Definition.architectures.$SystemArchitecture
-        if (-not $Architecture) {
-            throw "Provider $($this.Name) has no package for $SystemArchitecture systems."
-        }
+        $Architecture = $this.GetArchitecture($SystemArchitecture)
         $Package = $this.Definition.package
         $Asset = $null
 
         if ($Package.uri) {
             # Package read from an API: the first item of the response matching the filter
             $Uri = [JavaProvider]::Expand($Package.uri, $FeatureVersion, $Architecture)
-            $Items = [JavaProvider]::Fetch($Uri) | ConvertFrom-Json
+            $Items = [JavaPackage]::DownloadString($Uri) | ConvertFrom-Json
             foreach ($Item in $Items) {
                 $Matching = $true
                 foreach ($Filter in $Package.filter.PSObject.Properties) {
@@ -126,13 +123,22 @@ class JavaProvider {
         else {
             # Checksum file, e.g. "<sha256>" or "<sha256>  <file name>"
             $ChecksumUri = [JavaProvider]::Expand($Package.checksumUri, $FeatureVersion, $Architecture)
-            $Checksum = ([JavaProvider]::Fetch($ChecksumUri).Trim() -split "\s+")[0]
+            $Checksum = ([JavaPackage]::DownloadString($ChecksumUri).Trim() -split "\s+")[0]
         }
 
         if (-not $PackageName -or -not $Link -or -not $Checksum) {
             throw "Provider $($this.Name) returned an incomplete package for Java $FeatureVersion (name, link or checksum is missing)."
         }
         return [JavaPackage]::new($PackageName, $Link, $Checksum)
+    }
+
+    hidden [string] GetArchitecture([string] $SystemArchitecture) {
+        # Name that the provider gives to the architecture of the system
+        $Architecture = $this.Definition.architectures.$SystemArchitecture
+        if (-not $Architecture) {
+            throw "Provider $($this.Name) has no package for $SystemArchitecture systems."
+        }
+        return $Architecture
     }
 
     hidden [int[]] GetVersions([string] $Kind) {
@@ -144,7 +150,7 @@ class JavaProvider {
             if ($Kind -eq "lts" -and $this.Definition.versions.ltsUri) {
                 $Uri = $this.Definition.versions.ltsUri
             }
-            $Architecture = $this.Definition.architectures.([JavaProvider]::GetSystemArchitecture())
+            $Architecture = $this.GetArchitecture([JavaProvider]::GetSystemArchitecture())
             $Response = [JavaProvider]::FetchPages($Uri.Replace("{arch}", $Architecture))
             $Versions = foreach ($Item in $Response) {
                 $Value = [JavaProvider]::GetField($Item, $Field)
@@ -209,10 +215,5 @@ class JavaProvider {
             }
         }
         return $Items
-    }
-
-    hidden static [string] Fetch([string] $Uri) {
-        # Not Invoke-RestMethod: same result on Windows PowerShell 5.1 and 7, and supports file:// (tests)
-        return [JavaPackage]::DownloadString($Uri)
     }
 }
