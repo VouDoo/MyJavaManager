@@ -8,6 +8,7 @@ function Update-Java {
     .DESCRIPTION
     Install the latest update of each Java version of the inventory that was installed with Install-Java, from the same provider.
     For example, Java 21.0.9 is updated to the latest Java 21, but never to Java 25.
+    The Java versions installed with an exact version, e.g. Install-Java 21.0.2, are never replaced nor removed.
     If the previous update is the JAVA_HOME of the user or of the current console, the new one replaces it. The JAVA_HOME of the machine is not changed.
     Providers without an API (no "package.uri" in their JSON file) are skipped: their latest update is not known before the download.
 
@@ -89,7 +90,7 @@ function Update-Java {
 
             if ($Version) { $Installed = $Installed | Where-Object -Property Version -In $Version }
             if (-not $Installed) {
-                Write-Information -MessageData "There is nothing to update: no such Java version was installed with Install-Java."
+                Write-Information -MessageData "There is nothing to update: no such Java version was installed with Install-Java. Exact versions, such as 21.0.2, are never updated."
             }
 
             foreach ($Group in $Installed | Group-Object -Property Provider, Version) {

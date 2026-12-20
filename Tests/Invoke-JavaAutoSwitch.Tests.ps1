@@ -59,6 +59,29 @@ Describe "Invoke-JavaAutoSwitch" {
         $env:JAVA_HOME | Should -Be "chosen"
     }
 
+    It "Uses the exact update of a .java-version file, or else the latest one" {
+        $Project = New-Item -Path (Join-Path -Path $TestDrive -ChildPath "exact") -ItemType Directory
+        Set-Content -Path (Join-Path -Path $Project -ChildPath ".java-version") -Value "21.0.2"
+        Set-Location -Path $Project
+        Invoke-JavaAutoSwitch
+        $env:JAVA_HOME | Should -Be "jdk-21.0.2"
+
+        $script:AutoSwitchLocation = $null
+        Mock -CommandName Find-JavaEntry -ParameterFilter { $Version -eq "21.0.2" }
+        Invoke-JavaAutoSwitch
+        $env:JAVA_HOME | Should -Be "jdk-21"
+        Should -Invoke -CommandName Write-Warning -Times 0 -Exactly
+    }
+
+    It "Asks for a Java version that Install-Java accepts, not for the numbering of a vendor" {
+        $Project = New-Item -Path (Join-Path -Path $TestDrive -ChildPath "vendor") -ItemType Directory
+        Set-Content -Path (Join-Path -Path $Project -ChildPath ".java-version") -Value "zulu-99.32.17.0"
+        Mock -CommandName Find-JavaEntry
+        Set-Location -Path $Project
+        Invoke-JavaAutoSwitch
+        Should -Invoke -CommandName Write-Warning -Times 1 -Exactly -ParameterFilter { $Message -like '*uses Java "99",*' }
+    }
+
     It "Does nothing outside a project" {
         Invoke-JavaAutoSwitch
         Should -Invoke -CommandName Switch-JavaVersion -Times 0 -Exactly

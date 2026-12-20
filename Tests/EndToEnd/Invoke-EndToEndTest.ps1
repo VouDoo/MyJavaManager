@@ -114,6 +114,7 @@ if ($Arm64Only) {
     foreach ($Version in $Adoptium.GetAvailableVersions()) {
         Assert-True ($null -ne $Adoptium.GetPackage($Version)) "Java $Version has an ARM64 package"
     }
+    Assert-True ($Adoptium.GetAllPackages(21)[0].Link -like "*aarch64*") "The updates of Java 21 are ARM64 packages"
 
     Write-Step "Download Java 21 on ARM64"
     Install-Java -Version 21
@@ -158,7 +159,7 @@ else {
     Assert-True ($Output -like "*next command*") "The next command runs by default"
 
     Write-Step "Invalid Java version"
-    foreach ($InvalidVersion in "21.0.2", 20.6) {
+    foreach ($InvalidVersion in "21.0", 20.6, "21.0.2+13") {
         Assert-Throw { Install-Java -Version $InvalidVersion } "*is not valid*" "Refuses $InvalidVersion"
     }
     $CompletionLine = "Install-Java -Version 2"
@@ -386,6 +387,31 @@ else {
     $Warnings = Switch-JavaVersion -Name "lts-again" -Target Machine 3>&1 6>$null | Out-String -Width 1000
     Assert-True ($Warnings -like "*$($Jdk17.Path)*JAVA_HOME of your user*") "Warning names the JAVA_HOME of the user ($Warnings)"
 
+    Write-Step "Install an exact version"
+    Assert-Throw { Install-Java -Version 21.0.99 } "*21.0.99 is not available*21.0.2,*" "Names the available updates"
+    Assert-Throw { Install-Java -Version 17.0.4 -Provider Microsoft } "*no list of updates*" "Refused for a provider without a list of updates"
+    $CompletionLine = "Install-Java -Version 21.0."
+    $Completions = (TabExpansion2 -inputScript $CompletionLine -cursorColumn $CompletionLine.Length).CompletionMatches.CompletionText
+    Assert-True ($Completions -contains "21.0.2" -and $Completions -notcontains "21") "-Version completes the updates ($($Completions -join ', '))"
+    # 17.0.4.1 and the latest updates also exist. java.exe of Zulu 11.0.8 has the version 11.41.0.23, and the directory of Adoptium 17.0.9 is not the name of its release
+    foreach ($Exact in @{ Version = "21.0.2"; Output = 'version "21.0.2"'; Provider = "Adoptium" }, @{ Version = "8.0.392"; Output = 'version "1.8.0_392"'; Provider = "Adoptium" }, @{ Version = "17.0.4"; Output = 'version "17.0.4"'; Provider = "Zulu" },
+        @{ Version = "11.0.8"; Output = 'version "11.0.8"'; Provider = "Zulu" }, @{ Version = "17.0.9"; Output = 'version "17.0.9"'; Provider = "Adoptium" }) {
+        $Output = Install-Java -Version $Exact.Version -Provider $Exact.Provider 6>&1 | Out-String -Width 1000
+        Assert-True ($Output -like "*Update-Java will not change it. The latest update, *") "Tells that it is not the latest update ($Output)"
+        Switch-JavaVersion -Name $Exact.Version -Target Process
+        Assert-True ((Get-JavaVersionOutput) -match [regex]::Escape($Exact.Output)) "java -version runs Java $($Exact.Version)"
+        Assert-True ((Get-JavaEntry | Where-Object -Property InUse).Name -like "*jdk-$($Exact.Version)-exact") "Java entry with an exact version ($((Get-JavaEntry | Where-Object -Property InUse).Name))"
+        Assert-True ($env:JAVA_HOME -like "$DataDirectory\exact\*") "Installed apart from the other packages ($env:JAVA_HOME)"
+        $Output = Install-Java -Version $Exact.Version -Provider $Exact.Provider 6>&1 | Out-String -Width 1000
+        Assert-True ($Output -like "Java $($Exact.Version) is already installed*") "Not downloaded again ($Output)"
+    }
+    Install-Java -Version 11
+    Switch-JavaVersion -Name 11 -Target Process
+    Assert-True ($env:JAVA_HOME -like "$PackagesDirectory\*") "Java 11 is the latest update, not 11.0.8 ($env:JAVA_HOME)"
+    Switch-JavaVersion -Name 21.0.2 -Target Process
+    $Exact21 = $env:JAVA_HOME
+    Remove-JavaEntry -Name "Zulu-jdk-*-exact", "jdk-8*-exact", "jdk-17*-exact", "jdk-11*" -RemoveDirectory
+
     Write-Step "Update-Java -RemoveOld"
     # Make the latest update look like an old one, installed before 0.10.0: same Java, in another directory
     $OldPath = Join-Path -Path $OldPackagesDirectory -ChildPath "jdk-old"
@@ -401,6 +427,10 @@ else {
     Assert-True (-not (Test-Path -Path $OldPath)) "Directory of the old update removed"
     Assert-True (-not (@(Get-InventoryEntry) | Where-Object -Property Name -EQ "old")) "Entry of the old update removed"
     Assert-True (@(Get-InventoryEntry | Where-Object -Property Name -Like "*-jdk-17*").Count -eq 3) "Java 17 of the other providers kept"
+    Assert-True ((Test-Path -Path "$Exact21\bin\java.exe") -and @(Get-InventoryEntry | Where-Object -Property Path -EQ $Exact21).Count -eq 1) "Java 21.0.2 kept"
+    Assert-True (@(Get-InventoryEntry | Where-Object -Property Name -Like "jdk-21*").Count -eq 1) "No other Java 21 installed"
+    Remove-JavaEntry -Name "jdk-21.0.2-exact" -RemoveDirectory
+    Assert-True (-not (Test-Path -Path $Exact21)) "Java 21.0.2 removed"
 
     Write-Step "Package installed before 0.10.0"
     Move-Item -Path $JdkLts.Path -Destination $OldPackagesDirectory

@@ -28,13 +28,14 @@ Describe "Get-ProjectJavaVersion" {
 
     It "Reads <Expected> from <Content> in a .java-version file" -TestCases @(
         @{ Content = "21"; Expected = "21" }
-        @{ Content = "21.0.9"; Expected = "21" }
+        @{ Content = "21.0.9"; Expected = "21.0.9", "21" }
         @{ Content = "1.8"; Expected = "8" }
-        @{ Content = "1.8.0.292"; Expected = "8" }
+        @{ Content = "1.8.0.292"; Expected = "8.0.292", "8" }
         @{ Content = "11"; Expected = "11" }
-        @{ Content = "temurin-21.0.9+10"; Expected = "21" }
-        @{ Content = "openjdk64-17.0.2"; Expected = "17" }
-        @{ Content = "semeru-openj9-17.0.5+8_openj9-0.35.0"; Expected = "17" }
+        @{ Content = "temurin-21.0.9+10"; Expected = "21.0.9", "21" }
+        @{ Content = "openjdk64-17.0.2"; Expected = "17.0.2", "17" }
+        @{ Content = "semeru-openj9-17.0.5+8_openj9-0.35.0"; Expected = "17.0.5", "17" }
+        @{ Content = "21.0"; Expected = "21" }
         @{ Content = "system"; Expected = "" }
     ) {
         Set-Content -Path (Join-Path -Path $TestDrive -ChildPath ".java-version") -Value $Content

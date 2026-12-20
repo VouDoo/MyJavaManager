@@ -67,7 +67,7 @@ Use a Java version that is not in the inventory file.
 ## PARAMETERS
 
 ### -Name
-Name of the Java entry from the inventory file to use, or Java version (such as 21) to use its latest update in the inventory file.
+Name of the Java entry from the inventory file to use, or Java version: 21 for its latest update in the inventory file, or 21.0.2 for exactly this update.
 Without it, select the Java entry from a menu.
 
 ```yaml

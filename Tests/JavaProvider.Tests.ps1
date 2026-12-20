@@ -77,6 +77,49 @@ Describe "JavaProvider" {
         }
     }
 
+    Context "All the packages of a Java version" {
+
+        BeforeAll {
+            $Sha = "c" * 64
+            New-TestFile -Name "all_21.json" -Content (ConvertTo-Json -Depth 10 -InputObject @(
+                    @{ number = 21, 0, 2; name = "jdk-21.0.2"; links = @(@{ link = "https://example.test/2.zip" }); sha = $Sha }
+                    @{ number = 21, 0, 13, 1; name = "jdk-21.0.13.1"; links = @(@{ link = "https://example.test/13.1.zip" }); sha = $Sha }
+                    @{ number = 21, 0, 13, 0, 3; name = "jdk-21.0.13"; links = @(@{ link = "https://example.test/13.zip" }); sha = $Sha }
+                    @{ number = 21, 0, 2; name = "jdk-21.0.2-first-build"; links = @(@{ link = "https://example.test/2b.zip" }); sha = $Sha }
+                    @{ number = 21, 0, 1; name = "without checksum"; links = @(@{ link = "https://example.test/1.zip" }) }
+                    @{ number = @(21); name = "jdk-21"; links = @(@{ link = "https://example.test/0.zip" }); sha = $Sha }
+                )) | Out-Null
+            $Definition = @{
+                architectures = @{ x64 = "x64"; ARM64 = "x64" }
+                versions      = @{ available = @(21); lts = @(21) }
+                package       = @{ name = "jdk"; link = "https://example.test/jdk.zip"; checksumUri = "https://example.test/jdk.sha256" }
+            }
+            $AllPackages = @{
+                uri      = "$TestDriveUri/all_{version}.json"
+                version  = "number.0", "number.1", "number.2", "number.3"
+                name     = "name"
+                link     = "links.0.link"
+                checksum = "sha"
+            }
+        }
+
+        It "Returns the latest update first, and the first one of the provider for the same version" {
+            $Packages = (New-TestProvider -Name "All" -Definition ($Definition + @{ allPackages = $AllPackages })).GetAllPackages(21)
+            $Packages.Version | Should -Be "21.0.13.1", "21.0.13", "21.0.2", "21.0.2", "21.0.0"
+            $Packages.Name | Should -Be "jdk-21.0.13.1", "jdk-21.0.13", "jdk-21.0.2", "jdk-21.0.2-first-build", "jdk-21"
+            $Packages[2].Link | Should -Be "https://example.test/2.zip"
+        }
+
+        It "Tells when the provider has no such list" {
+            { (New-TestProvider -Name "None" -Definition $Definition).GetAllPackages(21) } | Should -Throw "*None has no list of updates*"
+        }
+
+        It "Lists the missing fields" {
+            { New-TestProvider -Name "Incomplete" -Definition ($Definition + @{ allPackages = @{ uri = "https://example.test" } }) } |
+                Should -Throw '*"allPackages.version" is missing*"allPackages.checksum" is missing*'
+        }
+    }
+
     Context "Package at a known address" {
 
         BeforeAll {

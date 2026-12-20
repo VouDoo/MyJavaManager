@@ -37,6 +37,13 @@ class JavaProvider {
         if ($Package.checksum -and -not $Package.uri) {
             $Errors += "`"package.uri`" is missing (needed by `"package.checksum`")"
         }
+        if ($this.Definition.allPackages) {
+            foreach ($Field in "uri", "version", "name", "link", "checksum") {
+                if (-not $this.Definition.allPackages.$Field) {
+                    $Errors += "`"allPackages.$Field`" is missing"
+                }
+            }
+        }
         if ($Errors) {
             throw ("Provider file `"$Path`" is invalid: " + ($Errors -join "; ") + ".")
         }
@@ -130,6 +137,36 @@ class JavaProvider {
             throw "Provider $($this.Name) returned an incomplete package for Java $FeatureVersion (name, link or checksum is missing)."
         }
         return [JavaPackage]::new($PackageName, $Link, $Checksum)
+    }
+
+    [object[]] GetAllPackages([int] $FeatureVersion) {
+
+        <#
+        .Description
+        Get the Windows JDK packages of all the updates of a Java feature version, for the architecture of the system. The latest update is first.
+        Each one has a version with three numbers, or four when the last one is not 0: 21.0.2, 21.0.13.1.
+        #>
+
+        $AllPackages = $this.Definition.allPackages
+        if (-not $AllPackages) {
+            throw "Provider $($this.Name) has no list of updates to choose from: give only the first number of the Java version, e.g. $FeatureVersion."
+        }
+        $Architecture = $this.GetArchitecture([JavaProvider]::GetSystemArchitecture())
+        $Order = 0
+        $Packages = foreach ($Item in [JavaProvider]::FetchPages([JavaProvider]::Expand($AllPackages.uri, $FeatureVersion, $Architecture))) {
+            # A missing number is 0
+            $Numbers = [int[]] @($AllPackages.version | ForEach-Object -Process { [JavaProvider]::GetField($Item, $_) }) + 0, 0, 0, 0
+            [pscustomobject]@{
+                Version  = $Numbers[0..3] -join "." -replace "\.0$"
+                Name     = [JavaProvider]::GetField($Item, $AllPackages.name)
+                Link     = [JavaProvider]::GetField($Item, $AllPackages.link)
+                Checksum = [JavaProvider]::GetField($Item, $AllPackages.checksum)
+                Order    = ($Order++)
+            }
+        }
+        # Same version built again: keep the order of the provider (Sort-Object alone does not keep it in Windows PowerShell 5.1)
+        return $Packages | Where-Object -FilterScript { $_.Name -and $_.Link -and $_.Checksum } |
+            Sort-Object -Property @{ Expression = { [version] $_.Version }; Descending = $true }, Order
     }
 
     hidden [string] GetArchitecture([string] $SystemArchitecture) {

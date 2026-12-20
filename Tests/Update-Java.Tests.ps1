@@ -146,6 +146,17 @@ Describe "Update-Java" {
         Should -Invoke -CommandName Install-Java -Times 0 -Exactly
     }
 
+    It "Neither replaces nor removes an exact version (<Directory>)" -TestCases @(
+        @{ Directory = "jdk-21.0.2" }
+        @{ Directory = Join-Path -Path "Fixed" -ChildPath "jdk-21.0.2" }
+    ) {
+        $Exact = Join-Path -Path $HOME -ChildPath ".myjavamanager\exact" | Join-Path -ChildPath $Directory
+        Mock -CommandName Get-JavaEntry -MockWith { [pscustomobject]@{ Name = "exact"; Path = $Exact } }
+        $env:JAVA_HOME = $Exact
+        Update-Java -RemoveOld 6>$null
+        foreach ($Command in "Install-Java", "Switch-JavaVersion", "Remove-JavaEntry") { Should -Invoke -CommandName $Command -Times 0 -Exactly }
+    }
+
     It "Does nothing when the inventory is empty" {
         Mock -CommandName Get-JavaEntry
         "$(Update-Java 6>&1)" | Should -BeLike "*nothing to update*"
