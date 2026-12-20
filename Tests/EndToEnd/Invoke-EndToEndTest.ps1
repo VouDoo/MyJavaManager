@@ -187,6 +187,7 @@ else {
     Assert-True ((Get-RegistryPathEntry -Target User) -contains "C:\only-user-entry") "Single entry of the User Path kept"
     Assert-True ($env:JAVA_HOME -eq $Jdk21.Path) "Session JAVA_HOME set"
     Assert-True ($Entries[0] -eq "$($Jdk21.Path)\bin") "Java 21 bin first in the session Path"
+    Assert-True ((Get-JavaEntry | Where-Object -Property InUse | Select-Object -ExpandProperty Path -Unique) -eq $Jdk21.Path) "Get-JavaEntry shows Java 21 in use"
     Assert-True ($Entries -contains "C:\session-only-entry") "Session-only Path entry kept"
     Assert-True ((Get-Command -Name java).Source -eq "$($Jdk21.Path)\bin\java.exe") "java resolves to Java 21"
     Assert-True ((Get-JavaVersionOutput) -match 'version "21') "java -version runs Java 21"

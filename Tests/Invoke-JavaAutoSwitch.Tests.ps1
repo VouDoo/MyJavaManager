@@ -3,12 +3,12 @@
 BeforeAll {
     # Load the functions directly from the sources
     $SourceDirectory = Join-Path -Path $PSScriptRoot -ChildPath "../Source"
-    foreach ($Function in "Find-JavaEntry", "Get-ProjectJavaVersion", "Invoke-JavaAutoSwitch") {
+    foreach ($Function in "Find-JavaEntry", "Get-ProjectJavaVersion", "Invoke-JavaAutoSwitch", "Test-JavaHomeDirectory") {
         . (Join-Path -Path $SourceDirectory -ChildPath "Private/Java/$Function.ps1")
     }
     . (Join-Path -Path $SourceDirectory -ChildPath "Public/Switch-JavaVersion.ps1")
 
-    foreach ($Project in @{ Name = "java21"; Version = "21" }, @{ Name = "java99"; Version = "99" }) {
+    foreach ($Project in @{ Name = "java21"; Version = "21" }, @{ Name = "java99"; Version = "99" }, @{ Name = "deleted"; Version = "deleted" }) {
         $Directory = Join-Path -Path $TestDrive -ChildPath $Project.Name
         New-Item -Path (Join-Path -Path $Directory -ChildPath "src") -ItemType Directory | Out-Null
         Set-Content -Path (Join-Path -Path $Directory -ChildPath ".myjavarc") -Value $Project.Version
@@ -21,7 +21,8 @@ Describe "Invoke-JavaAutoSwitch" {
         $SavedJavaHome = $env:JAVA_HOME
         $env:JAVA_HOME = "previous"
         $script:AutoSwitchLocation = $script:AutoSwitchVersion = $script:AutoSwitchJavaHome = $null
-        Mock -CommandName Find-JavaEntry -MockWith { if ($Version -eq "21") { [pscustomobject]@{ Path = "jdk-21" } } }
+        Mock -CommandName Find-JavaEntry -MockWith { if ($Version -ne "99") { [pscustomobject]@{ Path = "jdk-$Version" } } }
+        Mock -CommandName Test-JavaHomeDirectory -MockWith { $Path -ne "jdk-deleted" }
         Mock -CommandName Switch-JavaVersion -MockWith { $env:JAVA_HOME = $Path }
         Mock -CommandName Write-Warning
         Push-Location -Path $TestDrive
@@ -59,8 +60,11 @@ Describe "Invoke-JavaAutoSwitch" {
         $env:JAVA_HOME | Should -Be "previous"
     }
 
-    It "Does not keep the Java version of another project when the one of the project is not in the inventory" {
-        foreach ($Location in "java21", "../java99") {
+    It "Does not keep the Java version of another project when the one of the project is missing (<Project>)" -TestCases @(
+        @{ Project = "java99" }
+        @{ Project = "deleted" }
+    ) {
+        foreach ($Location in "java21", "../$Project") {
             Set-Location -Path $Location
             Invoke-JavaAutoSwitch
         }

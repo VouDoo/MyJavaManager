@@ -7,6 +7,7 @@ function Get-JavaEntry {
 
     .DESCRIPTION
     Get all the Java entries from the inventory file.
+    The InUse property tells which ones are the JAVA_HOME of the current console.
 
     .INPUTS
     None. You cannot pipe objects to Get-JavaEntry.
@@ -17,12 +18,12 @@ function Get-JavaEntry {
     .EXAMPLE
     PS> Get-JavaEntry
 
-    Name           Path
-    ----           ----
-    jdk-8.0.3120.7 C:\Users\user\.java_packages\jdk8u312-b07
-    jdk-11.0.13.0  C:\Users\user\.java_packages\jdk-11.0.13+8
-    jdk-17.0.1.0   C:\Users\user\.java_packages\jdk-17.0.1+12
-    my_jdk         C:\Users\user\.java_packages\jdk-17.0.1+12
+    Name           Path                                       InUse
+    ----           ----                                       -----
+    jdk-8.0.3120.7 C:\Users\user\.java_packages\jdk8u312-b07  False
+    jdk-11.0.13.0  C:\Users\user\.java_packages\jdk-11.0.13+8 False
+    jdk-17.0.1.0   C:\Users\user\.java_packages\jdk-17.0.1+12  True
+    my_jdk         C:\Users\user\.java_packages\jdk-17.0.1+12  True
 
     Get all the Java entries from the inventory file.
 
@@ -49,6 +50,9 @@ function Get-JavaEntry {
             Write-Error -Message "There is no Java entry in the inventory."
         }
 
-        $Inventory.JavaEntries
+        $Inventory.JavaEntries | Select-Object -Property Name, Path, @{
+            Name       = "InUse"
+            Expression = { $_.Path -eq "$env:JAVA_HOME".TrimEnd("\") }
+        }
     }
 }

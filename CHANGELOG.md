@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Update-Java` installs the latest update of the Java versions installed with `Install-Java`, and removes the previous ones with `-RemoveOld`
 - `Enable-JavaAutoSwitch` switches the Java version of the console when you enter a project, i.e. a directory with a `.myjavarc` file, and back when you leave it
+- `Get-JavaEntry` tells which Java entry is in use in the current console (`InUse` property)
 
 ### Changed
 

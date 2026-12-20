@@ -314,7 +314,7 @@ If other entries use the same directory, only the entry is removed.
 | :------ | :---------- |
 | `Install-Java` | Downloads and installs a Java package from a provider (Adoptium by default), and adds it to the inventory. |
 | `Add-JavaEntry` | Adds an existing Java installation to the inventory. |
-| `Get-JavaEntry` | Gets the Java versions of the inventory. |
+| `Get-JavaEntry` | Gets the Java versions of the inventory, and tells which one is in use. |
 | `Switch-JavaVersion` | Switches the Java version in use (`JAVA_HOME` and `Path`). |
 | `Update-Java` | Installs the latest update of the Java versions installed with `Install-Java`. |
 | `Enable-JavaAutoSwitch` | Switches the Java version automatically in the projects that have a `.myjavarc` file. |
