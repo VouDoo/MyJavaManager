@@ -225,6 +225,8 @@ else {
     $PathBefore = $env:Path
     $JavaHomeBefore = $env:JAVA_HOME
     $UserJavaHomeBefore = [System.Environment]::GetEnvironmentVariable("JAVA_HOME", "User")
+    $Output = & $Console -NoProfile -Command "Import-Module -Name '$ModulePath'; Switch-JavaVersion -Name 21 -WhatIf" | Out-String -Width 1000
+    Assert-True ([regex]::Matches($Output, "What if:").Count -eq 1) "Shows the change only, without the internal steps ($Output)"
     Switch-JavaVersion -Name $Jdk21.Name -WhatIf
     Assert-True ($env:Path -eq $PathBefore) "Session Path unchanged"
     Assert-True ($env:JAVA_HOME -eq $JavaHomeBefore) "Session JAVA_HOME unchanged"
