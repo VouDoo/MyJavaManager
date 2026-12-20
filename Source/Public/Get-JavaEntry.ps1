@@ -3,7 +3,7 @@ function Get-JavaEntry {
     <#
 
     .SYNOPSIS
-    Get Java entries.
+    List your Java versions.
 
     .DESCRIPTION
     Get all the Java entries from the inventory file.

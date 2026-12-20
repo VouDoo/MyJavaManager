@@ -8,7 +8,7 @@ schema: 2.0.0
 # Switch-JavaVersion
 
 ## SYNOPSIS
-Switch Java version.
+Switch to another Java version.
 
 ## SYNTAX
 
@@ -31,40 +31,38 @@ The other consoles already open keep their Java version.
 
 ### EXAMPLE 1
 ```
-Switch-JavaVersion -Name MyJava
-```
-
-Select a Java version which is defined in the inventory file and use it in default scope (user scope).
-
-### EXAMPLE 2
-```
 Switch-JavaVersion 21
 ```
 
-Use the latest update of Java 21 which is defined in the inventory file in default scope (user scope).
+Use the latest update of Java 21 of the inventory file, in this console and in the new ones.
 
-### EXAMPLE 3
+### EXAMPLE 2
 ```
 Switch-JavaVersion
 ```
 
-(Interactive menu)
+Select the Java version to use from a menu.
 
-Select a Java version which is defined in the inventory file using an interactive menu and use it in default scope (user scope).
+### EXAMPLE 3
+```
+Switch-JavaVersion 21 -Target Process
+```
+
+Use Java 21 in this console only.
 
 ### EXAMPLE 4
 ```
-Switch-JavaVersion -Name MyJava -Target Process
+Switch-JavaVersion -Name Zulu-jdk-21.0.13.1
 ```
 
-Select a Java version which is defined in the inventory file and use it in process scope.
+Use a Java entry of the inventory file, from its name.
 
 ### EXAMPLE 5
 ```
 Switch-JavaVersion -Path C:\path\to\java_home_directory
 ```
 
-Use the Java version from the given path to a Java home directory in default scope (user scope).
+Use a Java version that is not in the inventory file.
 
 ## PARAMETERS
 

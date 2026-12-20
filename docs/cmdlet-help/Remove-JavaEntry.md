@@ -8,7 +8,7 @@ schema: 2.0.0
 # Remove-JavaEntry
 
 ## SYNOPSIS
-Remove a Java entry.
+Remove a Java version.
 
 ## SYNTAX
 
@@ -25,10 +25,10 @@ With several entries, the ones that cannot be removed are kept, and reported at 
 
 ### EXAMPLE 1
 ```
-Remove-JavaEntry -Name undesired_java
+Remove-JavaEntry jdk-11.0.13.0
 ```
 
-Remove a Java entry with defined name from the inventory file.
+Remove a Java entry from the inventory file, and keep its directory.
 
 ### EXAMPLE 2
 ```
@@ -39,10 +39,10 @@ Remove a Java entry from the inventory file and its Java home directory from the
 
 ### EXAMPLE 3
 ```
-Remove-JavaEntry -Name Zulu* -RemoveDirectory
+Remove-JavaEntry -Name Zulu* -RemoveDirectory -WhatIf
 ```
 
-Remove several Java entries from the inventory file and their Java home directories from the disk.
+Show the Java entries and the directories that would be removed, without removing them.
 
 ## PARAMETERS
 

@@ -3,7 +3,7 @@ function Remove-JavaEntry {
     <#
 
     .SYNOPSIS
-    Remove a Java entry.
+    Remove a Java version.
 
     .DESCRIPTION
     Remove a Java entry from the inventory file.
@@ -26,9 +26,9 @@ function Remove-JavaEntry {
     System.Void. None.
 
     .EXAMPLE
-    PS> Remove-JavaEntry -Name undesired_java
+    PS> Remove-JavaEntry jdk-11.0.13.0
 
-    Remove a Java entry with defined name from the inventory file.
+    Remove a Java entry from the inventory file, and keep its directory.
 
     .EXAMPLE
     PS> Remove-JavaEntry -Name jdk-11.0.13.0 -RemoveDirectory
@@ -36,9 +36,9 @@ function Remove-JavaEntry {
     Remove a Java entry from the inventory file and its Java home directory from the disk.
 
     .EXAMPLE
-    PS> Remove-JavaEntry -Name Zulu* -RemoveDirectory
+    PS> Remove-JavaEntry -Name Zulu* -RemoveDirectory -WhatIf
 
-    Remove several Java entries from the inventory file and their Java home directories from the disk.
+    Show the Java entries and the directories that would be removed, without removing them.
 
     .LINK
     https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Remove-JavaEntry.md

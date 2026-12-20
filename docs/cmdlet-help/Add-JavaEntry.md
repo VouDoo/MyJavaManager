@@ -8,7 +8,7 @@ schema: 2.0.0
 # Add-JavaEntry
 
 ## SYNOPSIS
-Add a Java entry.
+Add a Java version that is already installed.
 
 ## SYNTAX
 
