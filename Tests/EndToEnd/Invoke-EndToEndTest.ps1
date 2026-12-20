@@ -304,6 +304,11 @@ else {
     Assert-True (-not (Test-Path -Path $OldPath)) "Directory of the old update removed"
     Assert-True (-not (@(Get-InventoryEntry) | Where-Object -Property Name -EQ "old")) "Entry of the old update removed"
     Assert-True (@(Get-InventoryEntry | Where-Object -Property Name -Like "*-jdk-17*").Count -eq 3) "Java 17 of the other providers kept"
+
+    Write-Step "Remove several Java entries"
+    Get-JavaEntry | Where-Object -Property Name -Like "*-jdk-17*" | Remove-JavaEntry -RemoveDirectory
+    Assert-True (@(Get-InventoryEntry).Count -eq 1) "The three entries of Java 17 removed, the other one kept"
+    Assert-True (-not (Get-ChildItem -Path "$PackagesDirectory\Zulu", "$PackagesDirectory\Corretto", "$PackagesDirectory\Microsoft")) "Their directories removed"
 }
 
 Write-Host ""

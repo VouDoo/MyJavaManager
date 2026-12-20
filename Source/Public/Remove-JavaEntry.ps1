@@ -19,7 +19,7 @@ function Remove-JavaEntry {
     The directory is kept (only the entry is removed) if other Java entries use it.
 
     .INPUTS
-    None. You cannot pipe objects to Remove-JavaEntry.
+    System.Object. Java entry objects, as returned by Get-JavaEntry.
 
     .OUTPUTS
     System.Void. None.
@@ -34,6 +34,11 @@ function Remove-JavaEntry {
 
     Remove a Java entry from the inventory file and its Java home directory from the disk.
 
+    .EXAMPLE
+    PS> Get-JavaEntry | Where-Object -Property Name -Like "Zulu*" | Remove-JavaEntry -RemoveDirectory
+
+    Remove several Java entries from the inventory file and their Java home directories from the disk.
+
     #>
 
     [OutputType([void])]
@@ -41,6 +46,7 @@ function Remove-JavaEntry {
     param (
         [Parameter(
             Position = 0,
+            ValueFromPipelineByPropertyName = $true,
             HelpMessage = "Name of the Java entry to remove from the inventory file"
         )]
         [ArgumentCompleter({

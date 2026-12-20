@@ -249,7 +249,7 @@ Switch-JavaVersion -Path "C:\path\to\java_home_directory"   # Use any Java home 
 ```
 
 It sets the `JAVA_HOME` environment variable and puts `%JAVA_HOME%\bin` first in the `Path`.
-The current console is updated too, so you can use the new version right away.
+The current console is updated too, so you can use the new version right away. The other consoles already open keep their Java version: Windows does not update them.
 
 The `-Target` parameter defines where the change is saved:
 
@@ -303,6 +303,7 @@ To remove a Java version from the inventory, use `Remove-JavaEntry`.
 ```powershell
 Remove-JavaEntry -Name MyJava17
 Remove-JavaEntry -Name jdk-11.0.13.0 -RemoveDirectory   # Also remove its directory from the disk
+Get-JavaEntry | Where-Object Name -Like 'Zulu*' | Remove-JavaEntry   # Remove several versions
 ```
 
 With `-RemoveDirectory`, nothing is removed if the directory is not a Java home directory or if it is the current `JAVA_HOME`.

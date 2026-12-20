@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Remove-JavaEntry` accepts the entries of `Get-JavaEntry` from the pipeline, to remove several ones at once
+
+### Changed
+
+- The menu of `Install-Java` shows the newest Java versions first
+- `Switch-JavaVersion` reminds you that the other consoles already open keep their Java version
+
 ## [0.7.0] - 2026-12-20
 
 ### Added
