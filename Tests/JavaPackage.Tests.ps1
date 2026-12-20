@@ -44,6 +44,12 @@ Describe "JavaPackage.Download" {
         { $Package.Download($Destination) } | Should -Throw "*checksum does not match*"
     }
 
+    It "Fails before the download when the package is already installed" {
+        New-Item -Path (Join-Path -Path $Destination -ChildPath "jdk") -ItemType Directory | Out-Null
+        $Package = [JavaPackage]::new("jdk.zip", "file:///missing.zip", "0" * 64)
+        { $Package.Download($Destination) } | Should -Throw "*already exists*"
+    }
+
     It "Fails when the archive has more than one top-level directory" {
         $Package = New-TestPackage -RootDirectories "jdk-a", "jdk-b"
         { $Package.Download($Destination) } | Should -Throw "*single top-level directory*"
