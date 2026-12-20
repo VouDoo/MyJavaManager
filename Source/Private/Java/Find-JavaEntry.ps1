@@ -46,10 +46,13 @@ function Find-JavaEntry {
             return $Inventory.GetJavaEntry($Version)
         }
 
+        $Order = 0
         $Inventory.JavaEntries | Where-Object -FilterScript { Test-JavaHomeDirectory -Path $_.Path } | ForEach-Object -Process {
             # "jdk-21.0.13.1" -> 21.0.13.1
-            [pscustomobject]@{ Entry = $_; Version = [version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-") }
-        } | Where-Object -FilterScript { "$($_.Version.Major)" -eq $Version } | Sort-Object -Property Version -Descending |
+            [pscustomobject]@{ Entry = $_; Order = ($Order++); Version = [version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-") }
+        } | Where-Object -FilterScript { "$($_.Version.Major)" -eq $Version } |
+            # Same update from several vendors: the first one of the inventory (Sort-Object alone gives any of them in Windows PowerShell 5.1)
+            Sort-Object -Property @{ Expression = "Version"; Descending = $true }, Order |
             Select-Object -First 1 -ExpandProperty Entry
     }
 }

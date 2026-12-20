@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `Switch-JavaVersion 21` always uses the first one of the inventory when several vendors have the same update, and tells which one
+- `Enable-JavaAutoSwitch` reads the right Java version of names with several numbers in `.java-version` files, e.g. `semeru-openj9-17.0.5+8_openj9-0.35.0`
+
 ## [0.12.0] - 2026-12-20
 
 ### Added
