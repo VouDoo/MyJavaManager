@@ -41,6 +41,15 @@ Describe "JavaPackage.Download" {
         Get-ChildItem -Path $Destination -Force | Should -HaveCount 1
     }
 
+    It "Does not ask to remove a temporary directory that could not be created" {
+        Mock -CommandName Write-Warning
+        $File = Join-Path -Path $TestDrive -ChildPath "file"
+        Set-Content -Path $File -Value ""
+        $Package = New-TestPackage -RootDirectories "jdk-any-name"
+        { $ErrorActionPreference = "Stop"; $Package.Download($File) } | Should -Throw "Cannot download Java package*"
+        Should -Invoke -CommandName Write-Warning -Times 0 -Exactly
+    }
+
     It "Fails when the checksum does not match" {
         $Package = New-TestPackage -RootDirectories "jdk" -Checksum ("0" * 64)
         { $Package.Download($Destination) } | Should -Throw "*checksum does not match*"

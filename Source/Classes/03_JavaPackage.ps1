@@ -184,8 +184,11 @@ class JavaPackage {
         }
         finally {
             try {
-                Remove-Item -LiteralPath $TempDirectory -Recurse -Force -ErrorAction Stop
-                Write-Debug -Message "Temporary directory removed `"$TempDirectory`"."
+                # It does not exist when its creation failed
+                if (Test-Path -LiteralPath $TempDirectory) {
+                    Remove-Item -LiteralPath $TempDirectory -Recurse -Force -ErrorAction Stop
+                    Write-Debug -Message "Temporary directory removed `"$TempDirectory`"."
+                }
             }
             catch {
                 # Java may be installed anyway: do not fail, so that it is added to the inventory

@@ -326,7 +326,7 @@ With several versions, the ones that cannot be removed are kept, and reported at
 | `Enable-JavaAutoSwitch` | Switches the Java version automatically in the projects that have a `.myjavarc` file. |
 | `Remove-JavaEntry` | Removes a Java version from the inventory, and optionally its directory. |
 
-_Every command that changes something supports `-WhatIf` and `-Confirm`. To hide the messages, use `-InformationAction SilentlyContinue`._
+_Every command that changes something supports `-WhatIf` and `-Confirm`. To hide the messages, use `-InformationAction SilentlyContinue` (not `Ignore`, which fails on Windows PowerShell 5.1)._
 
 ### Get help
 
