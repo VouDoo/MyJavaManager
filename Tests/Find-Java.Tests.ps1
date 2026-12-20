@@ -38,6 +38,8 @@ Describe "Find-Java" {
 
         $Found = Find-Java | Where-Object -Property Path -Like "$TestDrive*"
         $Found.Path | Should -Be $Expected
-        $Found.Name | Should -Be "jdk-21.0.9.0", "jdk-21.0.9.0-two"
+        # The first one also has a suffix when the computer has other JDKs
+        $Found.Name[0] | Should -BeLike "jdk-21.0.9.0*"
+        $Found.Name[1] | Should -Be "jdk-21.0.9.0-two"
     }
 }
