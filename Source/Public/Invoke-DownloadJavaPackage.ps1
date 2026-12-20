@@ -13,7 +13,7 @@ The package matches the architecture of the system (x64 or ARM64).
     Version of Java to download.
 
     .PARAMETER Provider
-    Provider to download Java from: Adoptium (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named Adoptium.json replaces the built-in provider).
+    Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named after a built-in provider replaces it).
 
     .INPUTS
     None. You cannot pipe objects to Invoke-DownloadJavaPackage.

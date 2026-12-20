@@ -32,9 +32,9 @@ Describe "JavaProvider" {
 
     Context "Built-in providers" {
 
-        It "Adoptium.json is a valid provider" {
-            $Provider = [JavaProvider]::new((Join-Path -Path $PSScriptRoot -ChildPath "../Source/Data/Providers/Adoptium.json"))
-            $Provider.Name | Should -Be "Adoptium"
+        It "<_>.json is a valid provider" -ForEach "Adoptium", "Zulu" {
+            $Provider = [JavaProvider]::new((Join-Path -Path $PSScriptRoot -ChildPath "../Source/Data/Providers/$_.json"))
+            $Provider.Name | Should -Be $_
         }
     }
 
@@ -102,6 +102,32 @@ Describe "JavaProvider" {
             $Package.Name | Should -Be "direct-21"
             $Package.Uri | Should -Be "https://example.test/jdk-21-aarch64.zip"
             $Package.Checksum | Should -Be "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+    }
+
+    Context "Versions read from an API" {
+
+        BeforeAll {
+            function New-VersionsProvider([hashtable] $Versions) {
+                New-TestProvider -Name "Versions" -Definition @{
+                    architectures = @{ x64 = "amd"; ARM64 = "amd" }
+                    versions      = $Versions
+                    package       = @{ name = "jdk"; link = "https://example.test/jdk.zip"; checksumUri = "https://example.test/jdk.sha256" }
+                }
+            }
+        }
+
+        It "Reads the versions from a list of packages, without duplicates" {
+            New-TestFile -Name "packages_amd.json" -Content '[{ "java_version": [21, 0, 2] }, { "java_version": [21, 0, 1] }, { "java_version": [8, 0, 5] }]' | Out-Null
+            $Provider = New-VersionsProvider @{ uri = "$TestDriveUri/packages_{arch}.json"; available = "java_version.0"; lts = @() }
+            $Provider.GetAvailableVersions() | Should -Be @(8, 21)
+        }
+
+        It "Reads the LTS versions from their own URI" {
+            $LtsUri = New-TestFile -Name "lts.json" -Content '{ "lts": [17, 21] }'
+            $Provider = New-VersionsProvider @{ available = @(21, 22); ltsUri = $LtsUri; lts = "lts" }
+            $Provider.GetAvailableVersions() | Should -Be @(21, 22)
+            $Provider.GetLtsVersions() | Should -Be @(17, 21)
         }
     }
 

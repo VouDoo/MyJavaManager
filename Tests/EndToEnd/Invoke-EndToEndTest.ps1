@@ -4,7 +4,7 @@
 End-to-end tests of MyJavaManager on Windows.
 
 .DESCRIPTION
-Run the commands of the module for real: download JDKs (Adoptium, and Microsoft through a user provider), change JAVA_HOME and the Path
+Run the commands of the module for real: download JDKs (from the built-in providers and the examples of the README), change JAVA_HOME and the Path
 in the User, Process and Machine scopes, and remove directories.
 These tests change the system, so they are meant for disposable CI machines (GitHub Actions) only.
 
@@ -107,6 +107,12 @@ Write-Host "JAVA_HOME (Process): $env:JAVA_HOME"
 Assert-True (-not (Test-Path -Path $InventoryFile)) "No inventory file yet"
 
 if ($Arm64Only) {
+    Write-Step "Versions of Adoptium for ARM64"
+    $Adoptium = & (Get-Module -Name MyJavaManager) { [JavaProvider]::new((Get-JavaProviderFile)["Adoptium"]) }
+    foreach ($Version in $Adoptium.GetAvailableVersions()) {
+        Assert-True ($null -ne $Adoptium.GetPackage($Version)) "Java $Version has an ARM64 package"
+    }
+
     Write-Step "Download Java 21 on ARM64"
     Invoke-DownloadJavaPackage -Version 21
     $Jdk21 = @(Get-InventoryEntry)[0]
@@ -217,36 +223,34 @@ else {
     Assert-True (-not (Test-Path -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment\Path")) "No Path subkey created under the Environment key"
 
     Write-Step "Providers"
-    $CompletionLine = "Invoke-DownloadJavaPackage -Provider "
-    $Completions = (TabExpansion2 -inputScript $CompletionLine -cursorColumn $CompletionLine.Length).CompletionMatches.CompletionText
-    Assert-True ($Completions -contains "Adoptium") "-Provider completes the built-in provider ($($Completions -join ', '))"
-    Assert-Throw { Invoke-DownloadJavaPackage -Version 21 -Provider "DoesNotExist" } "*provider `"DoesNotExist`" not found*" "Unknown provider refused"
-
-    Write-Step "Download Java 17 from a user provider (Microsoft example of the README)"
+    # User providers: the examples of the README
     $UserProviders = Join-Path -Path $PackagesDirectory -ChildPath "providers"
     New-Item -Path $UserProviders -ItemType Directory -Force | Out-Null
-    Set-Content -Path (Join-Path -Path $UserProviders -ChildPath "Microsoft.json") -Value @'
-{
-  "architectures": { "x64": "x64", "ARM64": "aarch64" },
-  "versions": { "available": [11, 17, 21, 25], "lts": [11, 17, 21, 25] },
-  "package": {
-    "name": "microsoft-jdk-{version}",
-    "link": "https://aka.ms/download-jdk/microsoft-jdk-{version}-windows-{arch}.zip",
-    "checksumUri": "https://aka.ms/download-jdk/microsoft-jdk-{version}-windows-{arch}.zip.sha256sum.txt"
-  }
-}
-'@
-    $Completions = (TabExpansion2 -inputScript $CompletionLine -cursorColumn $CompletionLine.Length).CompletionMatches.CompletionText
-    Assert-True ($Completions -contains "Microsoft") "-Provider completes the user provider"
-    $EntriesBefore = @(Get-InventoryEntry | ForEach-Object -Process { $_.Name })
-    Invoke-DownloadJavaPackage -Version 17 -Provider Microsoft
-    $Jdk17 = @(Get-InventoryEntry) | Where-Object -FilterScript { $_.Name -notin $EntriesBefore }
-    Assert-True ($null -ne $Jdk17) "Java 17 entry added to the inventory"
-    Assert-True ($Jdk17.Name -like "Microsoft-jdk-17*") "Entry named after the provider ($($Jdk17.Name))"
-    Assert-True ($Jdk17.Path -like "$PackagesDirectory\Microsoft\*") "Java 17 installed in the directory of the provider ($($Jdk17.Path))"
-    $Release = Get-Content -Path (Join-Path -Path $Jdk17.Path -ChildPath "release") -Raw
-    Assert-True ($Release -match 'JAVA_VERSION="17') "Downloaded JDK is Java 17"
-    Assert-True ($Release -match 'IMPLEMENTOR="Microsoft"') "Downloaded JDK is the Microsoft build"
+    $Readme = Get-Content -Path (Join-Path -Path $PSScriptRoot -ChildPath "..\..\README.md") -Raw
+    foreach ($Example in [regex]::Matches($Readme, '<code>(\w+\.json)</code>[^`]+```json([^`]+)```')) {
+        Set-Content -Path (Join-Path -Path $UserProviders -ChildPath $Example.Groups[1].Value) -Value $Example.Groups[2].Value
+    }
+    $CompletionLine = "Invoke-DownloadJavaPackage -Provider "
+    $Completions = (TabExpansion2 -inputScript $CompletionLine -cursorColumn $CompletionLine.Length).CompletionMatches.CompletionText -join ", "
+    Assert-True ($Completions -eq "Adoptium, Corretto, Microsoft, Zulu") "-Provider completes the built-in and user providers ($Completions)"
+    Assert-Throw { Invoke-DownloadJavaPackage -Version 21 -Provider "DoesNotExist" } "*provider `"DoesNotExist`" not found*" "Unknown provider refused"
+
+    # Vendor written in the "release" file of the JDK of each provider
+    $Implementors = [ordered] @{
+        Zulu      = "Azul Systems, Inc."
+        Corretto  = "Amazon.com Inc."
+        Microsoft = "Microsoft"
+    }
+    foreach ($ProviderName in $Implementors.Keys) {
+        Write-Step "Download Java 17 from $ProviderName"
+        Invoke-DownloadJavaPackage -Version 17 -Provider $ProviderName
+        $Jdk17 = @(Get-InventoryEntry) | Where-Object -Property Name -Like "$ProviderName-jdk-17*"
+        Assert-True ($null -ne $Jdk17) "Java 17 entry named after the provider ($($Jdk17.Name))"
+        Assert-True ($Jdk17.Path -like "$PackagesDirectory\$ProviderName\*") "Java 17 installed in the directory of the provider ($($Jdk17.Path))"
+        $Release = Get-Content -Path (Join-Path -Path $Jdk17.Path -ChildPath "release") -Raw
+        Assert-True ($Release -match 'JAVA_VERSION="17') "Downloaded JDK is Java 17"
+        Assert-True ($Release -match "IMPLEMENTOR=`"$([regex]::Escape($Implementors[$ProviderName]))`"") "Downloaded JDK is built by $($Implementors[$ProviderName])"
+    }
 }
 
 Write-Host ""

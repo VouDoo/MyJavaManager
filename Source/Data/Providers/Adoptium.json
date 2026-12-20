@@ -1,8 +1,9 @@
 {
   "architectures": { "x64": "x64", "ARM64": "aarch64" },
   "versions": {
-    "uri": "https://api.adoptium.net/v3/info/available_releases",
-    "available": "available_releases",
+    "uri": "https://api.adoptium.net/v3/info/release_versions?os=windows&architecture={arch}&image_type=jdk&jvm_impl=hotspot&heap_size=normal&project=jdk&vendor=eclipse&release_type=ga&page_size=50",
+    "available": "versions.major",
+    "ltsUri": "https://api.adoptium.net/v3/info/available_releases",
     "lts": "available_lts_releases"
   },
   "package": {

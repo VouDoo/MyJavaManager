@@ -1,0 +1,15 @@
+{
+  "architectures": { "x64": "x64", "ARM64": "aarch64" },
+  "versions": {
+    "uri": "https://api.azul.com/metadata/v1/zulu/packages/?os=windows&arch={arch}&archive_type=zip&java_package_type=jdk&javafx_bundled=false&crac_supported=false&release_status=ga&availability_types=CA&latest=true",
+    "available": "java_version.0",
+    "ltsUri": "https://api.azul.com/metadata/v1/zulu/packages/?os=windows&arch={arch}&archive_type=zip&java_package_type=jdk&javafx_bundled=false&crac_supported=false&release_status=ga&availability_types=CA&latest=true&support_term=lts",
+    "lts": "java_version.0"
+  },
+  "package": {
+    "uri": "https://api.azul.com/metadata/v1/zulu/packages/?java_version={version}&os=windows&arch={arch}&archive_type=zip&java_package_type=jdk&javafx_bundled=false&crac_supported=false&release_status=ga&availability_types=CA&latest=true&include_fields=sha256_hash",
+    "name": "name",
+    "link": "download_url",
+    "checksum": "sha256_hash"
+  }
+}
