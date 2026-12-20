@@ -1,5 +1,5 @@
 class Inventory {
-    [string] $Path = (Join-Path -Path $HOME -ChildPath "MyJavaManager.json")
+    [string] $Path = (Join-Path -Path $HOME -ChildPath ".java_packages\inventory.json")
     [string] $Encoding = "UTF8"
     [InventoryEntry[]] $JavaEntries
 
@@ -113,6 +113,7 @@ class Inventory {
             Encoding = $this.Encoding
         }
         try {
+            New-Item -Path (Split-Path -Path $this.Path -Parent) -ItemType Directory -Force -ErrorAction Stop | Out-Null
             Set-Content @SetContentParams -ErrorAction Stop
         }
         catch {

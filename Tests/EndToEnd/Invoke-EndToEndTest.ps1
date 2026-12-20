@@ -42,8 +42,8 @@ if (-not $Force -and $env:GITHUB_ACTIONS -ne "true") {
 
 Import-Module -Name $ModulePath -Force
 
-$InventoryFile = Join-Path -Path $HOME -ChildPath "MyJavaManager.json"
 $PackagesDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"
+$InventoryFile = Join-Path -Path $PackagesDirectory -ChildPath "inventory.json"
 $Failures = 0
 
 #region Helpers
@@ -321,6 +321,17 @@ else {
     Get-JavaEntry | Where-Object -Property Name -Like "*-jdk-17*" | Remove-JavaEntry -RemoveDirectory
     Assert-True (@(Get-InventoryEntry).Count -eq 1) "The three entries of Java 17 removed, the other one kept"
     Assert-True (-not (Get-ChildItem -Path "$PackagesDirectory\Zulu", "$PackagesDirectory\Corretto", "$PackagesDirectory\Microsoft")) "Their directories removed"
+
+    Write-Step "Inventory file of the versions before 0.9.0"
+    $OldInventoryFile = Join-Path -Path $HOME -ChildPath "MyJavaManager.json"
+    $Name = (Get-JavaEntry).Name
+    Move-Item -Path $InventoryFile -Destination $OldInventoryFile
+    Import-Module -Name (Get-Module -Name MyJavaManager).Path -Force
+    Assert-True ((Get-JavaEntry).Name -eq $Name) "Java entry kept after the move"
+    Assert-True (-not (Test-Path -Path $OldInventoryFile)) "Old inventory file moved"
+    Set-Content -Path $OldInventoryFile -Value "[]"
+    Import-Module -Name (Get-Module -Name MyJavaManager).Path -Force
+    Assert-True ((Get-JavaEntry).Name -eq $Name) "Current inventory file never replaced by an old one"
 }
 
 Write-Host ""

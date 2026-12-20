@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-20
+
+### Changed
+
+- The inventory file is now `~\.java_packages\inventory.json` instead of `~\MyJavaManager.json`. It is moved when the module is imported.
+  If you use both Windows PowerShell 5.1 and PowerShell 7, update the module in both: the previous versions do not find the moved file
+
 ## [0.8.1] - 2026-12-20
 
 ### Changed
@@ -125,7 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release of the module
 
-[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.6.0...v0.7.0
