@@ -7,9 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Switch-JavaVersion` accepts a Java version (e.g. `Switch-JavaVersion 21`), and uses its latest update in the inventory
+- `Switch-JavaVersion -Target Machine` warns when Java is in your user folder, where the other users may not be able to use it
+
 ### Changed
 
+- `Install-Java` tells when the latest update is already installed, instead of an error
+- `Enable-JavaAutoSwitch` switches to the Java version of the project as soon as it is installed, without leaving the project
 - `Switch-JavaVersion -Target Machine` tells to run PowerShell as administrator when the rights are missing
+
+### Fixed
+
+- `-ErrorAction` is no longer ignored, and an error of a command no longer stops the script that runs it
+- `Update-Java` no longer changes the Java version of the console in a project, nor the one used when leaving it
+- `Install-Java` without `-Version` installs the latest LTS version, as documented, when the console cannot show a menu. The other commands ask for the name, instead of a technical error
 
 ## [0.11.1] - 2026-12-20
 

@@ -38,6 +38,13 @@ Select a Java version which is defined in the inventory file and use it in defau
 
 ### EXAMPLE 2
 ```
+Switch-JavaVersion 21
+```
+
+Use the latest update of Java 21 which is defined in the inventory file in default scope (user scope).
+
+### EXAMPLE 3
+```
 Switch-JavaVersion
 ```
 
@@ -45,14 +52,14 @@ Switch-JavaVersion
 
 Select a Java version which is defined in the inventory file using an interactive menu and use it in default scope (user scope).
 
-### EXAMPLE 3
+### EXAMPLE 4
 ```
 Switch-JavaVersion -Name MyJava -Target Process
 ```
 
 Select a Java version which is defined in the inventory file and use it in process scope.
 
-### EXAMPLE 4
+### EXAMPLE 5
 ```
 Switch-JavaVersion -Path C:\path\to\java_home_directory
 ```
@@ -62,7 +69,7 @@ Use the Java version from the given path to a Java home directory in default sco
 ## PARAMETERS
 
 ### -Name
-Name of the Java entry from the inventory file to use.
+Name of the Java entry from the inventory file to use, or Java version (such as 21) to use its latest update in the inventory file.
 Without it, select the Java entry from a menu.
 
 ```yaml

@@ -136,15 +136,26 @@ else {
 
     Write-Step "Download the default version"
     $Lts = (Invoke-RestMethod -Uri "https://api.adoptium.net/v3/info/available_releases").most_recent_lts
-    if ([Environment]::UserInteractive) {
-        Write-Host "Session is interactive (no default without the menu): downloading Java $Lts explicitly."
-        Install-Java -Version $Lts
-    }
-    else {
-        Install-Java
-    }
+    $Console = (Get-Process -Id $PID).Path
+    & $Console -NoProfile -NonInteractive -Command "Import-Module -Name '$ModulePath'; Install-Java"
     $JdkLts = @(Get-InventoryEntry) | Where-Object -FilterScript { (Split-Path -Path $_.Path -Leaf) -like "jdk-$Lts*" }
     Assert-True ($null -ne $JdkLts) "Latest LTS (Java $Lts) downloaded by default"
+
+    Write-Step "Commands that need a menu, without a console"
+    $Output = "" | & $Console -NoProfile -Command "Import-Module -Name '$ModulePath'; try { Switch-JavaVersion } catch { `$_.Exception.Message }" | Out-String
+    Assert-True ($Output -like "*cannot show a menu*") "Switch-JavaVersion asks for the name ($Output)"
+
+    Write-Step "Install-Java when the latest update is installed"
+    $Output = Install-Java -Version 21 6>&1 | Out-String -Width 1000
+    Assert-True ($Output -like "*already installed*$($Jdk21.Name)*") "Names the Java entry ($Output)"
+    Assert-True (@(Get-InventoryEntry).Count -eq 2) "No other entry"
+
+    Write-Step "-ErrorAction"
+    Remove-JavaEntry -Name "missing" -ErrorAction SilentlyContinue -ErrorVariable MissingError
+    Assert-True ("$MissingError" -like "*does not exist*") "The script goes on with SilentlyContinue, with the error in -ErrorVariable"
+    Assert-Throw { Remove-JavaEntry -Name "missing" -ErrorAction Stop } "*does not exist*" "The error can be caught with Stop"
+    $Output = & $Console -NoProfile -Command "Import-Module -Name '$ModulePath'; Remove-JavaEntry -Name missing 2>`$null; 'next command'" | Out-String
+    Assert-True ($Output -like "*next command*") "The next command runs by default"
 
     Write-Step "Get-JavaEntry"
     Assert-True (@(Get-JavaEntry).Count -eq 2) "Get-JavaEntry returns the 2 entries"
@@ -212,14 +223,13 @@ else {
     Assert-True ((Get-RegistryPathEntry -Target User) -eq "%JAVA_HOME%\bin") "User Path created"
 
     Write-Step "Switch-JavaVersion to Java 21 (Process scope)"
-    Switch-JavaVersion -Name $Jdk21.Name -Target Process
-    Assert-True ($env:JAVA_HOME -eq $Jdk21.Path) "Session JAVA_HOME set to Java 21"
+    Switch-JavaVersion -Name 21 -Target Process
+    Assert-True ($env:JAVA_HOME -eq $Jdk21.Path) "Session JAVA_HOME set to Java 21, from its version"
     Assert-True ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", "User") -eq $JdkLts.Path) "User JAVA_HOME still Java $Lts"
     Assert-True ((Get-JavaVersionOutput) -match 'version "21') "java -version runs Java 21"
 
     Write-Step "Messages of the commands"
     # In another console: a redirection (6>&1) also gets the messages that are not shown
-    $Console = (Get-Process -Id $PID).Path
     $Command = "Import-Module -Name '$ModulePath'; Switch-JavaVersion -Name '$($Jdk21.Name)' -Target Process"
     $Messages = & $Console -NoProfile -Command $Command | Out-String
     Assert-True ($Messages -like "*is now in use*") "Messages shown by default"
@@ -267,7 +277,8 @@ else {
     $MachineKey.Close()
 
     Write-Step "Switch-JavaVersion to Java $Lts (Machine scope)"
-    Switch-JavaVersion -Name "lts-again" -Target Machine
+    $Warnings = Switch-JavaVersion -Name "lts-again" -Target Machine 3>&1 6>$null | Out-String -Width 1000
+    Assert-True ($Warnings -like "*other users*") "Warning for a Java in the folder of the user ($Warnings)"
     Assert-True ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", "Machine") -eq $JdkLts.Path) "Machine JAVA_HOME set"
     Assert-True ((Get-RegistryPathEntry -Target Machine)[0] -eq "%JAVA_HOME%\bin") "%JAVA_HOME%\bin first in the Machine Path (registry)"
     Assert-True (-not (Test-Path -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment\Path")) "No Path subkey created under the Environment key"

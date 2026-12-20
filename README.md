@@ -19,7 +19,7 @@ MyJavaManager is a PowerShell module to install, track and switch between Java v
 Install-Module -Name MyJavaManager       # Install the module from PowerShell Gallery
 Install-Java -Version 21                 # Download Java 21 and add it to the inventory
 Get-JavaEntry                            # List the Java versions of the inventory
-Switch-JavaVersion                       # Pick the Java version to use from a menu
+Switch-JavaVersion 21                    # Use it
 java -version                            # Ready to use, right away
 ```
 
@@ -175,7 +175,8 @@ Install-Java -Version 21
 ```
 
 - Without `-Version`, a menu lets you pick the version (LTS versions are marked, e.g. `21 (LTS)`).
-  In a non-interactive session, the latest LTS (Long-Term Support) version is downloaded.
+  When the console cannot show a menu (in a script without a console, with `-NonInteractive`, or in PowerShell ISE), the latest LTS (Long-Term Support) version is downloaded.
+- If the latest update is already installed, nothing is downloaded.
 - The package is installed in `~\.myjavamanager\packages`, and an entry is added to the inventory.
   With a provider other than `Adoptium`, the provider name is added to both: `~\.myjavamanager\packages\Zulu`, and an entry like `Zulu-jdk-21.0.5.0`.
 - The package matches the architecture of your system (x64 or ARM64).
@@ -278,7 +279,8 @@ To use another Java version, use `Switch-JavaVersion`.
 
 ```powershell
 Switch-JavaVersion                    # Pick the Java version from a menu
-Switch-JavaVersion -Name MyJava17     # Use a Java version of the inventory
+Switch-JavaVersion 21                 # Use the latest update of Java 21 of the inventory
+Switch-JavaVersion -Name MyJava17     # Use a Java entry of the inventory
 Switch-JavaVersion -Path "C:\path\to\java_home_directory"   # Use any Java home directory
 ```
 
@@ -295,6 +297,8 @@ The `-Target` parameter defines where the change is saved:
 
 Windows reads the `Path` of the machine before the one of your user. If the machine `Path` has another Java (Oracle's installer may add one), new consoles keep using it with `-Target User`: the command warns you and tells you what to do.
 In the same way, the `JAVA_HOME` of your user replaces the one of the machine: `-Target Machine` warns you when they are different.
+
+For `-Target Machine`, prefer a Java installed in `C:\Program Files`, added with `Add-JavaEntry`. The ones of `Install-Java` are in your user folder: the other users may not be able to use them, and they can be changed without administrator rights.
 
 ### Update Java
 
@@ -331,7 +335,7 @@ Only the current console is changed, as with `Switch-JavaVersion -Target Process
 - The file is read when you enter the project: after a change, leave the project and enter it again.
 - If you switch to another Java version inside the project, the console keeps it when you leave.
 - If no Java was in use before (no `JAVA_HOME`), the console keeps the Java of the project when you leave it.
-- If the version is not in your inventory, a warning tells you so: nothing is downloaded automatically.
+- If the version is not in your inventory, a warning tells you so: nothing is downloaded automatically. Once you install it, the console switches to it.
 
 ### Remove a Java version
 

@@ -6,7 +6,7 @@ BeforeAll {
     Get-ChildItem -Path (Join-Path -Path $SourceDirectory -ChildPath "Classes") -Filter "*.ps1" | Sort-Object -Property Name | ForEach-Object -Process {
         . $_.FullName
     }
-    foreach ($File in "Private/Java/Test-JavaHomeDirectory", "Private/Java/Get-JavaHomeRemovalStatus", "Private/Java/Select-JavaEntry", "Public/Remove-JavaEntry") {
+    foreach ($File in "Private/Interactive/Write-CommandError", "Private/Java/Test-JavaHomeDirectory", "Private/Java/Get-JavaHomeRemovalStatus", "Private/Java/Select-JavaEntry", "Public/Remove-JavaEntry") {
         . (Join-Path -Path $SourceDirectory -ChildPath "$File.ps1")
     }
 

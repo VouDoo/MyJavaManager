@@ -27,8 +27,7 @@ The package matches the architecture of the system (x64 or ARM64).
 Install-Java
 ```
 
-If in interactive PowerShell session, select a version of Java using menu.
-Else, pick the latest LTS (Long-Term Support) version of Java.
+Select a version of Java using a menu, or get the latest LTS (Long-Term Support) version when the console cannot show a menu.
 Download and install the Java package in ~\.myjavamanager\packages.
 
 ### EXAMPLE 2
@@ -49,7 +48,7 @@ Download and install Java 21 from Adoptium in ~\.myjavamanager\packages.
 
 ### -Version
 Version of Java to download, such as 21.
-Without it, select the version from a menu (or get the latest LTS version in a non-interactive session).
+Without it, select the version from a menu (or get the latest LTS version when the console cannot show a menu).
 
 ```yaml
 Type: Int32

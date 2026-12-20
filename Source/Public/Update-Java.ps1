@@ -46,68 +46,83 @@ function Update-Java {
     }
 
     process {
-        $PackagesDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager\packages"
-        $PackagesDirectories = $PackagesDirectory, (Join-Path -Path $HOME -ChildPath ".java_packages")  # The second one before 0.10.0
-        $ProviderFiles = Get-JavaProviderFile
+        try {
+            $PackagesDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager\packages"
+            $PackagesDirectories = $PackagesDirectory, (Join-Path -Path $HOME -ChildPath ".java_packages")  # The second one before 0.10.0
+            $ProviderFiles = Get-JavaProviderFile
 
-        # Install-Java uses the packages directory for Adoptium, and its subdirectory <provider> for the others
-        $Installed = Get-JavaEntry | Where-Object -FilterScript { Test-JavaHomeDirectory -Path $_.Path } | ForEach-Object -Process {
-            $Directory = Split-Path -Path $_.Path -Parent
-            $Provider = if ($Directory -in $PackagesDirectories) { "Adoptium" }
-            elseif ((Split-Path -Path $Directory -Parent) -in $PackagesDirectories) { Split-Path -Path $Directory -Leaf }
+            # Install-Java uses the packages directory for Adoptium, and its subdirectory <provider> for the others
+            $Installed = Get-JavaEntry | Where-Object -FilterScript { Test-JavaHomeDirectory -Path $_.Path } | ForEach-Object -Process {
+                $Directory = Split-Path -Path $_.Path -Parent
+                $Provider = if ($Directory -in $PackagesDirectories) { "Adoptium" }
+                elseif ((Split-Path -Path $Directory -Parent) -in $PackagesDirectories) { Split-Path -Path $Directory -Leaf }
 
-            if ($Provider -and $ProviderFiles.ContainsKey($Provider)) {
-                [pscustomobject]@{
-                    Name     = $_.Name
-                    Path     = $_.Path
-                    Provider = $Provider
-                    Version  = ([version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-")).Major
+                if ($Provider -and $ProviderFiles.ContainsKey($Provider)) {
+                    [pscustomobject]@{
+                        Name     = $_.Name
+                        Path     = $_.Path
+                        Provider = $Provider
+                        Version  = ([version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-")).Major
+                    }
+                }
+            }
+
+            foreach ($Group in $Installed | Group-Object -Property Provider, Version) {
+                $Provider = $Group.Group[0].Provider
+                $Version = $Group.Group[0].Version
+                try {
+                    $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
+                    if (-not $JavaProvider.Definition.package.uri) {
+                        Write-Warning -Message "Java $Version from $Provider is skipped: this provider does not tell its latest update. Use Install-Java to install it."
+                        continue
+                    }
+
+                    $Package = $JavaProvider.GetPackage($Version)
+                    $Directory = if ($Provider -eq "Adoptium") { $PackagesDirectory } else { Join-Path -Path $PackagesDirectory -ChildPath $Provider }
+                    $Path = Join-Path -Path $Directory -ChildPath $Package.GetDirectoryName()
+                    # Compare the names only: the latest update may be in the directory used before 0.10.0
+                    $OldEntries = @($Group.Group | Where-Object -FilterScript { (Split-Path -Path $_.Path -Leaf) -ne $Package.GetDirectoryName() })
+
+                    if ($OldEntries.Count -lt $Group.Count) {
+                        Write-Information -MessageData "Java $Version from $Provider is up to date."
+                    }
+                    elseif (Test-Path -Path $Path) {
+                        # Do not go on to -RemoveOld: no entry would be left for this Java version
+                        Write-Warning -Message "Java $Version from $Provider is skipped: directory `"$Path`" exists, but has no valid entry in the inventory. Add it with Add-JavaEntry -CustomName <name>, or remove it."
+                        continue
+                    }
+                    elseif ($PSCmdlet.ShouldProcess("Java $Version from $Provider", "Update to '$($Package.Name)'")) {
+                        Install-Java -Version $Version -Provider $Provider
+
+                        $SessionJavaHome = $env:JAVA_HOME
+                        if ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", [System.EnvironmentVariableTarget]::User) -in $OldEntries.Path) {
+                            Switch-JavaVersion -Path $Path -Target User
+                            # The console may use another Java version, e.g. the one of a project: keep it
+                            if ($SessionJavaHome -and $SessionJavaHome -notin $OldEntries.Path -and (Test-JavaHomeDirectory -Path $SessionJavaHome)) {
+                                Switch-JavaVersion -Path $SessionJavaHome -Target Process
+                            }
+                        }
+                        elseif ($SessionJavaHome -in $OldEntries.Path) {
+                            Switch-JavaVersion -Path $Path -Target Process
+                        }
+
+                        # Same Java versions for the automatic switch: they are not a choice of the user
+                        if ($SessionJavaHome -eq $script:AutoSwitchLastJavaHome) { $script:AutoSwitchLastJavaHome = $env:JAVA_HOME }
+                        if ($script:AutoSwitchJavaHome -in $OldEntries.Path) { $script:AutoSwitchJavaHome = $Path }
+                    }
+                    else { continue }
+
+                    if ($RemoveOld) {
+                        $OldEntries | ForEach-Object -Process { Remove-JavaEntry -Name $_.Name -RemoveDirectory }
+                    }
+                }
+                catch {
+                    Write-Warning -Message ("Cannot update Java $Version from ${Provider}: " + $_.Exception.Message)
                 }
             }
         }
-
-        foreach ($Group in $Installed | Group-Object -Property Provider, Version) {
-            $Provider = $Group.Group[0].Provider
-            $Version = $Group.Group[0].Version
-            try {
-                $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
-                if (-not $JavaProvider.Definition.package.uri) {
-                    Write-Warning -Message "Java $Version from $Provider is skipped: this provider does not tell its latest update. Use Install-Java to install it."
-                    continue
-                }
-
-                $Package = $JavaProvider.GetPackage($Version)
-                $Directory = if ($Provider -eq "Adoptium") { $PackagesDirectory } else { Join-Path -Path $PackagesDirectory -ChildPath $Provider }
-                $Path = Join-Path -Path $Directory -ChildPath $Package.GetDirectoryName()
-                # Compare the names only: the latest update may be in the directory used before 0.10.0
-                $OldEntries = @($Group.Group | Where-Object -FilterScript { (Split-Path -Path $_.Path -Leaf) -ne $Package.GetDirectoryName() })
-
-                if ($OldEntries.Count -lt $Group.Count) {
-                    Write-Information -MessageData "Java $Version from $Provider is up to date."
-                }
-                elseif (Test-Path -Path $Path) {
-                    # Do not go on to -RemoveOld: no entry would be left for this Java version
-                    Write-Warning -Message "Java $Version from $Provider is skipped: directory `"$Path`" exists, but has no valid entry in the inventory. Add it with Add-JavaEntry -CustomName <name>, or remove it."
-                    continue
-                }
-                elseif ($PSCmdlet.ShouldProcess("Java $Version from $Provider", "Update to '$($Package.Name)'")) {
-                    Install-Java -Version $Version -Provider $Provider
-                    if ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", [System.EnvironmentVariableTarget]::User) -in $OldEntries.Path) {
-                        Switch-JavaVersion -Path $Path -Target User
-                    }
-                    elseif ($env:JAVA_HOME -in $OldEntries.Path) {
-                        Switch-JavaVersion -Path $Path -Target Process
-                    }
-                }
-                else { continue }
-
-                if ($RemoveOld) {
-                    $OldEntries | ForEach-Object -Process { Remove-JavaEntry -Name $_.Name -RemoveDirectory }
-                }
-            }
-            catch {
-                Write-Warning -Message ("Cannot update Java $Version from ${Provider}: " + $_.Exception.Message)
-            }
+        catch {
+            Write-CommandError -Cmdlet $PSCmdlet -ErrorRecord $_
         }
     }
 }
