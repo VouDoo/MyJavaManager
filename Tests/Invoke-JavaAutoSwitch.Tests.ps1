@@ -20,7 +20,7 @@ Describe "Invoke-JavaAutoSwitch" {
     BeforeEach {
         $SavedJavaHome = $env:JAVA_HOME
         $env:JAVA_HOME = "previous"
-        $script:AutoSwitchLocation = $script:AutoSwitchVersion = $script:AutoSwitchJavaHome = $null
+        $script:AutoSwitchLocation = $script:AutoSwitchVersion = $script:AutoSwitchJavaHome = $script:AutoSwitchProjectJavaHome = $null
         Mock -CommandName Find-JavaEntry -MockWith { if ($Version -ne "99") { [pscustomobject]@{ Path = "jdk-$Version" } } }
         Mock -CommandName Test-JavaHomeDirectory -MockWith { $Path -ne "jdk-deleted" }
         Mock -CommandName Switch-JavaVersion -MockWith { $env:JAVA_HOME = $Path }
@@ -44,6 +44,15 @@ Describe "Invoke-JavaAutoSwitch" {
         Set-Location -Path $TestDrive
         Invoke-JavaAutoSwitch
         $env:JAVA_HOME | Should -Be "previous"
+    }
+
+    It "Keeps the Java version chosen in the project when leaving it" {
+        Set-Location -Path "java21"
+        Invoke-JavaAutoSwitch
+        $env:JAVA_HOME = "chosen"
+        Set-Location -Path $TestDrive
+        Invoke-JavaAutoSwitch
+        $env:JAVA_HOME | Should -Be "chosen"
     }
 
     It "Does nothing outside a project" {

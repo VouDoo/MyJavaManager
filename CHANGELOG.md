@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-20
+
+### Changed
+
+- `Switch-JavaVersion` tells why a Java home directory is not valid, and how to repair its entry
+
+### Fixed
+
+- `Remove-JavaEntry` goes on with the next entries of the pipeline when one cannot be removed, and names the ones kept
+- `Remove-JavaEntry -RemoveDirectory` keeps the whole directory when one of its files is in use, instead of removing a part of it
+- `Remove-JavaEntry -RemoveDirectory` no longer removes another directory when the path has brackets (e.g. `jdk[1]`)
+- `Remove-JavaEntry -WhatIf` is right about a directory shared by several entries to remove
+- The menus work in a console shorter than the list
+- `Enable-JavaAutoSwitch` keeps the Java version that you choose inside a project when you leave it
+
 ## [0.8.0] - 2026-12-20
 
 ### Added
@@ -110,7 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release of the module
 
-[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.5.0...v0.6.0
