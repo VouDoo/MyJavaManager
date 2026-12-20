@@ -85,7 +85,7 @@ function Add-JavaEntry {
                 # The project of the current location may need this Java version: let the next prompt switch to it,
                 # unless another Java version was chosen in the meantime
                 if ($env:JAVA_HOME -eq $script:AutoSwitchLastJavaHome) {
-                    $script:AutoSwitchLocation = $script:AutoSwitchVersion = $null
+                    $script:AutoSwitchLocation = $null
                 }
             }
         }

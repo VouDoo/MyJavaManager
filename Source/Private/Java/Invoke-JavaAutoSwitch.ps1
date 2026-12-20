@@ -31,11 +31,13 @@ function Invoke-JavaAutoSwitch {
     process {
         $Location = Get-Location -PSProvider FileSystem
         if ($Location.ProviderPath -eq $script:AutoSwitchLocation) { return }
+        # No location: first prompt, or Java entry added since the last one
+        $HasLocation = [bool] $script:AutoSwitchLocation
         $script:AutoSwitchLocation = $Location.ProviderPath
 
         try {
             $Version = Get-ProjectJavaVersion -Path $Location.ProviderPath
-            if ($Version -eq $script:AutoSwitchVersion) { return }
+            if ($HasLocation -and $Version -eq $script:AutoSwitchVersion) { return }
             $script:AutoSwitchVersion = $Version
 
             # Java changed since the automatic switch (e.g. with Switch-JavaVersion): keep this choice instead of the previous Java

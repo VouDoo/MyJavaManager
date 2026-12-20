@@ -111,6 +111,17 @@ Describe "Invoke-JavaAutoSwitch" {
             $env:JAVA_HOME | Should -Be "previous"
         }
 
+        It "Goes back to the previous Java version when leaving the project before the next prompt" {
+            $script:Installed = $true
+            Set-Location -Path "../java21"
+            Invoke-JavaAutoSwitch
+            $env:JAVA_HOME | Should -Be "jdk-21"
+            Add-JavaEntry -Path "jdk-99" 6>$null
+            Set-Location -Path $TestDrive
+            Invoke-JavaAutoSwitch
+            $env:JAVA_HOME | Should -Be "previous"
+        }
+
         It "Keeps the Java version chosen in the meantime" {
             $script:Installed = $true
             $env:JAVA_HOME = "chosen"
