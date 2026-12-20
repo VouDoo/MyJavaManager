@@ -253,16 +253,18 @@ else {
 
     Write-Step "Switch-JavaVersion in the Machine scope without the rights"
     # Same error as without administrator rights: the registry key cannot be opened for writing
-    $MachineKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
-    $Acl = Get-Acl -Path $MachineKey
+    # Not Set-Acl: it also needs the right that is denied, so it cannot restore it
+    $MachineKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "ReadWriteSubTree", "ReadPermissions, ChangePermissions")
+    $Acl = $MachineKey.GetAccessControl("Access")
     $Rule = New-Object -TypeName System.Security.AccessControl.RegistryAccessRule -ArgumentList ([System.Security.Principal.WindowsIdentity]::GetCurrent().User), "SetValue", "Deny"
     $Acl.AddAccessRule($Rule)
-    Set-Acl -Path $MachineKey -AclObject $Acl
+    $MachineKey.SetAccessControl($Acl)
     $JavaHomeBefore = $env:JAVA_HOME
     Assert-Throw { Switch-JavaVersion -Name "lts-again" -Target Machine } "*Run PowerShell as administrator*" "Tells to run PowerShell as administrator"
     Assert-True ($env:JAVA_HOME -eq $JavaHomeBefore) "Session JAVA_HOME not changed"
     $Acl.RemoveAccessRule($Rule) | Out-Null
-    Set-Acl -Path $MachineKey -AclObject $Acl
+    $MachineKey.SetAccessControl($Acl)
+    $MachineKey.Close()
 
     Write-Step "Switch-JavaVersion to Java $Lts (Machine scope)"
     Switch-JavaVersion -Name "lts-again" -Target Machine
