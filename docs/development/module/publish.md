@@ -21,4 +21,8 @@ Keys expire: to set a new one, run `gh secret set PSGALLERY_API_KEY`.
 
 Create an environment variable on your system as `MyJavaManager_API_KEY` and set its value with the key.
 
-Run the `Publish` psake task to publish the module.
+Then, test and publish the module:
+
+```powershell
+.\build.ps1 Publish -Bootstrap
+```

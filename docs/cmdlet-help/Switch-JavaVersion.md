@@ -23,7 +23,9 @@ Switch-JavaVersion -Path <String> [-Target <String>] [-WhatIf] [-Confirm] [<Comm
 ```
 
 ## DESCRIPTION
-Switch the version of Java which is being used in a specific environment target scope.
+Switch the version of Java in use: set the JAVA_HOME environment variable and put %JAVA_HOME%\bin first in the Path.
+The current console is updated too.
+The other consoles already open keep their Java version.
 
 ## EXAMPLES
 
@@ -61,6 +63,7 @@ Use the Java version from the given path to a Java home directory in default sco
 
 ### -Name
 Name of the Java entry from the inventory file to use.
+Without it, select the Java entry from a menu.
 
 ```yaml
 Type: String
@@ -90,7 +93,7 @@ Accept wildcard characters: False
 ```
 
 ### -Target
-Target scope of the environment variable.
+Where the change is saved: User (for your user, the default), Machine (for all users, requires administrator rights) or Process (for the current console only).
 
 ```yaml
 Type: String

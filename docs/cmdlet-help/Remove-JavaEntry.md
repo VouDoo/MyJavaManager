@@ -48,6 +48,7 @@ Remove several Java entries from the inventory file and their Java home director
 
 ### -Name
 Name of the Java entry to remove from the inventory file.
+Without it, select the Java entry from a menu.
 
 ```yaml
 Type: String
@@ -64,7 +65,7 @@ Accept wildcard characters: False
 ### -RemoveDirectory
 Also remove the Java home directory of the entry from the disk.
 The directory is removed before the entry; if it cannot be removed, the entry is kept.
-Nothing is removed if the directory is not a Java home directory or if it is the current JAVA_HOME.
+Nothing is removed if the directory is not a Java home directory, if it is the current JAVA_HOME, or if one of its files is in use.
 The directory is kept (only the entry is removed) if other Java entries use it.
 
 ```yaml

@@ -23,6 +23,8 @@ Switch-JavaVersion                       # Pick the Java version to use from a m
 java -version                            # Ready to use, right away
 ```
 
+If PowerShell says that running scripts is disabled, [allow them](#install-from-powershell-gallery) first.
+
 ---
 
 Table of contents:
@@ -32,9 +34,11 @@ Table of contents:
   - [Installation](#installation)
     - [Install from PowerShell Gallery](#install-from-powershell-gallery)
     - [Get released versions](#get-released-versions)
-    - [Build from Source](#build-from-source)
+    - [Build from source](#build-from-source)
+    - [Update or uninstall the module](#update-or-uninstall-the-module)
   - [Usage](#usage)
     - [Import the module](#import-the-module)
+    - [Files of the module](#files-of-the-module)
     - [Download Java](#download-java)
     - [Add a provider](#add-a-provider)
     - [Add an existing Java installation](#add-an-existing-java-installation)
@@ -57,7 +61,7 @@ The module is **Windows-only** (it relies on the Windows Registry and Windows AP
 It supports the following PowerShell versions:
 
 - Windows PowerShell 5.1
-- PowerShell 6 and later, on Windows
+- PowerShell 7, on Windows
 
 Get the latest version of PowerShell from [the official PowerShell repository](https://github.com/PowerShell/PowerShell/releases).
 
@@ -74,15 +78,23 @@ Install-Module -Name MyJavaManager -Repository PSGallery
 
 _On PowerShell 7.4 or later, you can also run `Install-PSResource -Name MyJavaManager`._
 
+On Windows 10 and 11, Windows PowerShell 5.1 does not run scripts by default, so it cannot load the module. To allow them for your user, run:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+Windows PowerShell 5.1 and PowerShell 7 do not share their modules: to use the module in both, install it in both. They share your Java versions.
+
 ### Get released versions
 
 Download `MyJavaManager.zip` from [the "Releases" page](https://github.com/VouDoo/MyJavaManager/releases).
-Extract it to your user modules directory:
+Unblock it with `Unblock-File -Path .\MyJavaManager.zip`, then extract it to your user modules directory:
 
 - Windows PowerShell 5.1: `~\Documents\WindowsPowerShell\Modules\`
-- PowerShell 6 and later: `~\Documents\PowerShell\Modules\`
+- PowerShell 7: `~\Documents\PowerShell\Modules\`
 
-### Build from Source
+### Build from source
 
 1. Unblock downloaded scripts _(optional)_
 
@@ -109,26 +121,38 @@ Extract it to your user modules directory:
     Copy-Item ".\Out\MyJavaManager" $ModulesDirectory -Recurse
     ```
 
+### Update or uninstall the module
+
+To update the module, run this command, then open a new console:
+
+```powershell
+Update-Module -Name MyJavaManager
+```
+
+If you use it in both Windows PowerShell 5.1 and PowerShell 7, update it in both: a previous version may not find the files moved by a newer one.
+
+To uninstall it, remove `Enable-JavaAutoSwitch` from your PowerShell profile if you added it, then run:
+
+```powershell
+Uninstall-Module -Name MyJavaManager -AllVersions
+```
+
+Your Java versions, `JAVA_HOME` and `Path` are kept. To remove the Java versions too, delete [the folder of the module](#files-of-the-module), then remove `JAVA_HOME` and `%JAVA_HOME%\bin` from your environment variables.
+
 ---
 
 ## Usage
 
 ### Import the module
 
-1. Import the module
+PowerShell imports the module automatically when you run one of its commands. To import it yourself and list its commands, run:
 
-    ```powershell
-    Import-Module -Name MyJavaManager
-    ```
+```powershell
+Import-Module -Name MyJavaManager
+Get-Command -Module MyJavaManager
+```
 
-2. Get the available commands
-
-    ```powershell
-    Get-Command -Module MyJavaManager
-    ```
-
-The fastest way to use the module is to import it from your [PowerShell profile](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles) (run `$PROFILE` to get its path).
-Then, each time you will open your PowerShell console, the module will be automatically imported.
+### Files of the module
 
 Everything is in the folder `~\.myjavamanager`:
 
@@ -278,11 +302,11 @@ To install the latest update of the Java versions that you installed with `Insta
 
 ```powershell
 Update-Java              # Keep the previous updates
-Update-Java -RemoveOld   # Remove them
+Update-Java -RemoveOld   # Remove them, and their directories from the disk
 ```
 
 Each Java version is updated from the same provider, and stays on the same version: Java 21.0.9 is updated to the latest Java 21, never to Java 25.
-If the previous update was in use (`User` or `Process` target), the new one replaces it.
+If the previous update was in use (`User` or `Process` target), the new one replaces it. The `JAVA_HOME` of the machine is not changed.
 
 Providers without an API (no `package.uri`, e.g. the Microsoft and Corretto examples) are skipped with a warning, because their latest update is not known before the download.
 
@@ -294,7 +318,7 @@ Write the Java version of a project in a `.myjavarc` file, in its root directory
 Set-Content -Path .myjavarc -Value 21
 ```
 
-Then, add this line to your PowerShell profile (run `$PROFILE` to get its path), after the tools that customize the prompt (e.g. Oh My Posh):
+Then, add this line to your [PowerShell profile](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles) (run `$PROFILE` to get its path), after the tools that customize the prompt (e.g. Oh My Posh):
 
 ```powershell
 Enable-JavaAutoSwitch
@@ -319,7 +343,7 @@ Remove-JavaEntry -Name jdk-11.0.13.0 -RemoveDirectory   # Also remove its direct
 Get-JavaEntry | Where-Object Name -Like 'Zulu*' | Remove-JavaEntry   # Remove several versions
 ```
 
-With `-RemoveDirectory`, nothing is removed if the directory is not a Java home directory or if it is the current `JAVA_HOME`.
+With `-RemoveDirectory`, nothing is removed if the directory is not a Java home directory, if it is the current `JAVA_HOME`, or if one of its files is in use.
 If other entries use the same directory, only the entry is removed.
 With several versions, the ones that cannot be removed are kept, and reported at the end.
 
@@ -364,4 +388,4 @@ See [LICENSE](LICENSE) or <https://opensource.org/licenses/MIT>.
 
 If you have any bug reports, log them on [the issue tracker](https://github.com/VouDoo/MyJavaManager/issues).
 
-If you have some suggestions, please don't hesitate to contact me (find email on [my GitHub profile](https://github.com/VouDoo)).
+If you have some suggestions, please don't hesitate to contact me (find my email on [my GitHub profile](https://github.com/VouDoo)).
