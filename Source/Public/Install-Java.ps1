@@ -10,7 +10,7 @@ function Install-Java {
     The package matches the architecture of the system (x64 or ARM64).
 
     .PARAMETER Version
-    Version of Java to download.
+    Version of Java to download, such as 21. Without it, select the version from a menu (or get the latest LTS version in a non-interactive session).
 
     .PARAMETER Provider
     Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.myjavamanager\providers (a file named after a built-in provider replaces it).

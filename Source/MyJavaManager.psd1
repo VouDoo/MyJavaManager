@@ -27,7 +27,7 @@
     Copyright            = 'Copyright (c) 2021 by Maxence Grymonprez, licensed under MIT License.'
 
     # Description of the functionality provided by this module
-    Description          = 'Version manager for Java in PowerShell.'
+    Description          = 'Install, update and switch between Java versions on Windows, from PowerShell.'
 
     # Minimum version of the PowerShell engine required by this module
     PowerShellVersion    = '5.1'

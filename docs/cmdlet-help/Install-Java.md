@@ -48,7 +48,8 @@ Download and install Java 21 from Adoptium in ~\.myjavamanager\packages.
 ## PARAMETERS
 
 ### -Version
-Version of Java to download.
+Version of Java to download, such as 21.
+Without it, select the version from a menu (or get the latest LTS version in a non-interactive session).
 
 ```yaml
 Type: Int32

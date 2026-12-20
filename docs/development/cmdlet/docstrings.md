@@ -1,5 +1,13 @@
 # Cmdlet - Docstrings
 
+The help pages in [docs/cmdlet-help](../../cmdlet-help) are generated from the docstrings by platyPS. After a change, generate them again:
+
+```powershell
+.\build.ps1 platyPS -Bootstrap
+```
+
+On PowerShell 7.4 and later, platyPS wrongly adds a `-ProgressAction` parameter to every page: remove it before you commit.
+
 Every Cmdlet docstring must respect the [PowerShell Comment-based Help syntax](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_comment_based_help).
 
 Example:
