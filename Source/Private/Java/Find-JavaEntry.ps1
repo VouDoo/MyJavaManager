@@ -7,10 +7,10 @@ function Find-JavaEntry {
 
     .DESCRIPTION
     Find the Java entry of the inventory that has the given name.
-    Else, find the entry with the latest update of the given Java feature version (e.g. 21).
+    Else, find the entry with the given Java version: the latest update of 21, or exactly 21.0.2.
 
     .PARAMETER Version
-    Name of the Java entry, or Java feature version.
+    Name of the Java entry, or Java version.
 
     .INPUTS
     None. You cannot pipe objects to Find-JavaEntry.
@@ -33,7 +33,7 @@ function Find-JavaEntry {
     param (
         [Parameter(
             Mandatory = $true,
-            HelpMessage = "Name of the Java entry, or Java feature version"
+            HelpMessage = "Name of the Java entry, or Java version"
         )]
         [string] $Version
     )
@@ -48,9 +48,12 @@ function Find-JavaEntry {
 
         $Order = 0
         $Inventory.JavaEntries | Where-Object -FilterScript { Test-JavaHomeDirectory -Path $_.Path } | ForEach-Object -Process {
-            # "jdk-21.0.13.1" -> 21.0.13.1
+            # "jdk-21.0.13.1" -> 21.0.13.1. Java 8 writes its update differently: 8.0.3920.8 is 8.0.392 (8u392)
             [pscustomobject]@{ Entry = $_; Order = ($Order++); Version = [version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-") }
-        } | Where-Object -FilterScript { "$($_.Version.Major)" -eq $Version } |
+        } | Where-Object -FilterScript {
+            $Update = if ($_.Version.Major -eq 8) { "8.0.$($_.Version.Build / 10)" } else { "$($_.Version)" }
+            $Version -in "$($_.Version.Major)", $Update, ($Update -replace "\.0$")
+        } |
             # Same update from several vendors: the first one of the inventory (Sort-Object alone gives any of them in Windows PowerShell 5.1)
             Sort-Object -Property @{ Expression = "Version"; Descending = $true }, Order |
             Select-Object -First 1 -ExpandProperty Entry

@@ -16,7 +16,7 @@ Describe "Find-JavaEntry" {
     BeforeAll {
         $Inventory = [Inventory]::new()
         $Inventory.Path = Join-Path -Path $TestDrive -ChildPath "inventory.json"
-        foreach ($Version in "jdk-21.0.9.1", "jdk-21.0.13.1", "jdk-8.0.4820.8") {
+        foreach ($Version in "jdk-21.0.2.0", "jdk-21.0.9.1", "jdk-21.0.13.1", "jdk-8.0.4820.8") {
             $Inventory.AddJavaEntry("entry $Version", (Join-Path -Path $TestDrive -ChildPath $Version))
         }
         # Same update from another vendor
@@ -33,11 +33,15 @@ Describe "Find-JavaEntry" {
         @{ Version = "entry jdk-21.0.9.1"; Expected = "entry jdk-21.0.9.1" }
         @{ Version = "21"; Expected = "entry jdk-21.0.13.1" }
         @{ Version = "8"; Expected = "entry jdk-8.0.4820.8" }
+        @{ Version = "21.0.9.1"; Expected = "entry jdk-21.0.9.1" }
+        @{ Version = "21.0.2"; Expected = "entry jdk-21.0.2.0" }
+        @{ Version = "21.0.2.0"; Expected = "entry jdk-21.0.2.0" }
+        @{ Version = "8.0.482"; Expected = "entry jdk-8.0.4820.8" }
     ) {
         (Find-JavaEntry -Version $Version).Name | Should -Be $Expected
     }
 
-    It "Returns nothing for a version that is not in the inventory" {
-        Find-JavaEntry -Version "2" | Should -BeNullOrEmpty
+    It "Returns nothing for a version that is not in the inventory (<_>)" -ForEach "2", "21.0.9", "21.0.13", "8.0.48" {
+        Find-JavaEntry -Version $_ | Should -BeNullOrEmpty
     }
 }

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Install-Java 21.0.2` installs exactly this update, from Adoptium or Zulu. `Update-Java` never replaces nor removes it
+- `Switch-JavaVersion` and the `.myjavarc` files accept an exact version, e.g. `21.0.2`
+- Tab completion of the updates of a Java version, e.g. after `Install-Java 21.0.`
+- `allPackages` in the provider files, to install exact versions from your own providers
+
+### Changed
+
+- With an exact version in a `.java-version` file, `Enable-JavaAutoSwitch` uses this update when it is in the inventory, instead of the latest one of the same Java version
+
 ## [1.0.0] - 2026-12-20
 
 First stable version: the names of the commands and of their parameters will not change before 2.0.0.

@@ -19,5 +19,12 @@
     "name": "release_name",
     "link": "binary.package.link",
     "checksum": "binary.package.checksum"
+  },
+  "allPackages": {
+    "uri": "https://api.adoptium.net/v3/assets/feature_releases/{version}/ga?os=windows&architecture={arch}&image_type=jdk&jvm_impl=hotspot&heap_size=normal&project=jdk&vendor=eclipse&page_size=20",
+    "version": ["version_data.major", "version_data.minor", "version_data.security", "version_data.patch"],
+    "name": "release_name",
+    "link": "binaries.0.package.link",
+    "checksum": "binaries.0.package.checksum"
   }
 }

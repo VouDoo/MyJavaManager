@@ -11,7 +11,7 @@ Install-Java 21          # Download and install Java 21
 Switch-JavaVersion 21    # Use it, in this console and in the new ones
 ```
 
-- **Install Java** in one command, from [Adoptium](https://adoptium.net/) (Eclipse Temurin) or [Azul Zulu](https://www.azul.com/downloads/), on x64 and ARM64
+- **Install Java** in one command, the latest update or an exact one, from [Adoptium](https://adoptium.net/) (Eclipse Temurin) or [Azul Zulu](https://www.azul.com/downloads/), on x64 and ARM64
 - **Switch between Java versions**: `JAVA_HOME` and `Path` are updated for you, in the current console too
 - **Use the right Java in each project**, automatically, when you enter its directory
 - **Update** all your Java versions at once
@@ -96,7 +96,8 @@ That's it: the console uses Java 21 each time you enter this directory.
 | Use another version | `Switch-JavaVersion 21` |
 | Use another version in this console only | `Switch-JavaVersion 21 -Target Process` |
 | Pick from a menu | `Switch-JavaVersion` |
-| Install a version | `Install-Java 21` |
+| Install the latest update of a version | `Install-Java 21` |
+| Install an exact version | `Install-Java 21.0.2` |
 | Install the latest updates | `Update-Java` |
 | Install the latest updates, and delete the old ones | `Update-Java -RemoveOld` |
 | Find the versions already installed on my computer | `Find-Java` |
@@ -127,13 +128,17 @@ Each line is a **Java entry**. The other commands accept its name, or just a Jav
 ```powershell
 Install-Java                        # Pick a version from a menu
 Install-Java 21                     # Install the latest update of Java 21
+Install-Java 21.0.2                 # Install exactly this update
 Install-Java 21 -Provider Zulu      # Install it from Azul Zulu instead of Adoptium
 ```
 
 - Java is only installed, not used yet: run `Switch-JavaVersion` to use it.
-- If the latest update is already installed, nothing is downloaded.
+- If this update is already installed, nothing is downloaded.
 - New Java versions show up by themselves, without updating the module.
 - On ARM64, some versions are not available, depending on the vendor.
+
+An **exact version** is useful to have the same Java as your production server. Press <kbd>Tab</kbd> after `Install-Java 21.0.` to see the updates that you can install. Their entries end with `-exact`, such as `jdk-21.0.2.0-exact`, and `Update-Java` never replaces nor removes them.
+Prefer `Install-Java 21` in the other cases: old updates have known security problems.
 
 To use another vendor, such as Microsoft or Amazon Corretto, [add a provider](docs/providers.md).
 
@@ -142,6 +147,7 @@ To use another vendor, such as Microsoft or Amazon Corretto, [add a provider](do
 ```powershell
 Switch-JavaVersion                  # Pick from a menu
 Switch-JavaVersion 21               # Use the latest Java 21 of the inventory
+Switch-JavaVersion 21.0.2           # Use exactly this update
 Switch-JavaVersion MyJava17         # Use a Java entry, from its name
 Switch-JavaVersion -Path C:\path\to\jdk    # Use a Java that is not in the inventory
 ```
@@ -170,8 +176,8 @@ Set-Content .myjavarc 21
 
 The console switches to this version when you enter the project or one of its subdirectories, and goes back to the previous one when you leave it. The other consoles are not changed.
 
-- The file contains a Java version (`21`), or the name of a Java entry (`Zulu-jdk-21.0.13.1`).
-- Projects with a `.java-version` file, used by other tools such as jEnv and mise, work too. Only the Java version counts: `21.0.9` and `temurin-21` both mean Java 21. If there are both files, `.myjavarc` is used.
+- The file contains a Java version (`21`, or `21.0.2` for exactly this update), or the name of a Java entry (`Zulu-jdk-21.0.13.1`).
+- Projects with a `.java-version` file, used by other tools such as jEnv and mise, work too. Only the Java version counts: `temurin-21` means any Java 21. With `21.0.9`, the console uses this update if you have it, or else your latest Java 21. If there are both files, `.myjavarc` is used.
 - If this version is missing, a warning tells you so. Run `Install-Java`, and the console switches to it.
 - If you change the file, leave the directory and enter it again.
 - If you switch to another version by hand in the project, the console keeps it when you leave.
@@ -187,7 +193,7 @@ Update-Java -RemoveOld      # Also delete the previous updates
 
 - Java 21 is updated to the latest Java 21, never to Java 25.
 - If the previous update was in use, the new one replaces it.
-- Only the versions installed with `Install-Java` are updated, from the same vendor.
+- Only the versions installed with `Install-Java` are updated, from the same vendor. The exact ones, such as `21.0.2`, never change.
 - With some [providers that you add](docs/providers.md) (no `package.uri`), the latest update is not known: they are skipped with a warning.
 
 ### Use a Java that is already installed
@@ -273,6 +279,7 @@ Everything is in the folder `~\.myjavamanager`:
 | Path | Content |
 | :--- | :--- |
 | `packages` | The Java versions installed with `Install-Java`. |
+| `exact` | The ones installed with an exact version, e.g. `Install-Java 21.0.2`. |
 | `inventory.json` | The inventory. |
 | `inventory.json.lock` | Prevents two consoles from using the inventory at the same time. |
 | `providers` | The [providers that you add](docs/providers.md). |

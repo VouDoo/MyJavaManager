@@ -36,7 +36,8 @@ function Invoke-JavaAutoSwitch {
         $script:AutoSwitchLocation = $Location.ProviderPath
 
         try {
-            $Version = Get-ProjectJavaVersion -Path $Location.ProviderPath
+            $Versions = @(Get-ProjectJavaVersion -Path $Location.ProviderPath)
+            $Version = "$Versions"
             if ($HasLocation -and $Version -eq $script:AutoSwitchVersion) { return }
             $script:AutoSwitchVersion = $Version
 
@@ -44,14 +45,14 @@ function Invoke-JavaAutoSwitch {
             if ($env:JAVA_HOME -ne $script:AutoSwitchLastJavaHome) { $script:AutoSwitchJavaHome = $null }
 
             if ($Version) {
-                $Entry = Find-JavaEntry -Version $Version
+                $Entry = $Versions | ForEach-Object -Process { Find-JavaEntry -Version $_ } | Select-Object -First 1
                 if ($Entry -and (Test-JavaHomeDirectory -Path $Entry.Path)) {
                     if (-not $script:AutoSwitchJavaHome) { $script:AutoSwitchJavaHome = $env:JAVA_HOME }
                     Switch-JavaVersion -Path $Entry.Path -Target Process
                     $script:AutoSwitchLastJavaHome = $env:JAVA_HOME
                     return
                 }
-                Write-Warning -Message "This project uses Java `"$Version`", which is not installed or not in the inventory. Add it with Install-Java or Add-JavaEntry."
+                Write-Warning -Message "This project uses Java `"$($Versions[0])`", which is not installed or not in the inventory. Add it with Install-Java or Add-JavaEntry."
             }
 
             # Outside a project, or without the Java version of the project: do not keep the one of the previous project
