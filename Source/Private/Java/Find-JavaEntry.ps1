@@ -40,7 +40,6 @@ function Find-JavaEntry {
 
     process {
         $Inventory = New-Object -TypeName Inventory
-        if (-not $Inventory.FileExists()) { return }
         $Inventory.ReadFile()
 
         if ($Inventory.JavaEntryExists($Version)) {

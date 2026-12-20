@@ -46,42 +46,25 @@ class Inventory {
         Write-Debug -Message "Java entry `"$Name`" has been removed from the inventory."
     }
 
-    [bool] FileExists() {
-
-        <#
-        .Description
-        Test if the inventory file exists.
-        #>
-
-        return Test-Path -Path $this.Path -PathType Leaf
-    }
-
     [void] ReadFile() {
 
         <#
         .Description
-        Read Java entries from inventory file.
+        Read Java entries from inventory file. There is no entry when the file does not exist.
         #>
 
-        Write-Debug -Message "Start to read the inventory file."
-
-        # Get content of the inventory file
-        $GetContentParams = @{
-            Path     = $this.Path
-            Encoding = $this.Encoding
+        $this.JavaEntries = @()
+        if (-not (Test-Path -LiteralPath $this.Path -PathType Leaf)) {
+            Write-Debug -Message "The inventory file does not exist."
+            return
         }
+
         try {
-            $Content = Get-Content @GetContentParams -ErrorAction Stop
+            $Items = Get-Content -LiteralPath $this.Path -Encoding $this.Encoding -ErrorAction Stop | ConvertFrom-Json
         }
         catch {
-            throw "Cannot get content of the inventory file: {0}" -f $_.Exception.Message
+            throw "Cannot read the inventory file `"{0}`": {1}" -f $this.Path, $_.Exception.Message
         }
-
-        # Convert from JSON
-        $Items = $Content | ConvertFrom-Json
-
-        # Re-initialize JavaEntries array
-        $this.JavaEntries = @()
 
         # Add JavaEntry objects to JavaEntries array
         # Skip null or incomplete items (e.g. "[null]" written by older versions when the last entry was removed)
@@ -103,21 +86,14 @@ class Inventory {
         Save inventory in file.
         #>
 
-        Write-Debug -Message "Start to save the inventory file."
-
-        # Set content of the inventory file
-        $SetContentParams = @{
-            Path     = $this.Path
-            # Filter out nulls so an empty inventory is saved as "[]" and not "[null]"
-            Value    = ConvertTo-Json -InputObject @($this.JavaEntries | Where-Object -FilterScript { $null -ne $_ })
-            Encoding = $this.Encoding
-        }
+        # Filter out nulls so an empty inventory is saved as "[]" and not "[null]"
+        $Content = ConvertTo-Json -InputObject @($this.JavaEntries | Where-Object -FilterScript { $null -ne $_ })
         try {
             New-Item -Path (Split-Path -Path $this.Path -Parent) -ItemType Directory -Force -ErrorAction Stop | Out-Null
-            Set-Content @SetContentParams -ErrorAction Stop
+            Set-Content -LiteralPath $this.Path -Value $Content -Encoding $this.Encoding -ErrorAction Stop
         }
         catch {
-            throw "Cannot set content of the inventory file: {0}" -f $_.Exception.Message
+            throw "Cannot save the inventory file `"{0}`": {1}" -f $this.Path, $_.Exception.Message
         }
 
         Write-Debug -Message "The inventory file has been saved."

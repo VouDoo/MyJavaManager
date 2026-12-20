@@ -204,11 +204,25 @@ else {
     Assert-True (@(Get-RegistryPathEntry -Target User | Where-Object -FilterScript { $_ -eq "%JAVA_HOME%\bin" }).Count -eq 1) "%JAVA_HOME%\bin only once in the User Path"
     Assert-True ((Get-JavaVersionOutput) -match "version `"$Lts") "java -version runs Java $Lts"
 
+    Write-Step "Switch-JavaVersion without a User Path"
+    Remove-ItemProperty -Path "HKCU:\Environment" -Name "Path"
+    Switch-JavaVersion -Name $JdkLts.Name
+    Assert-True ((Get-RegistryPathEntry -Target User) -eq "%JAVA_HOME%\bin") "User Path created"
+
     Write-Step "Switch-JavaVersion to Java 21 (Process scope)"
     Switch-JavaVersion -Name $Jdk21.Name -Target Process
     Assert-True ($env:JAVA_HOME -eq $Jdk21.Path) "Session JAVA_HOME set to Java 21"
     Assert-True ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", "User") -eq $JdkLts.Path) "User JAVA_HOME still Java $Lts"
     Assert-True ((Get-JavaVersionOutput) -match 'version "21') "java -version runs Java 21"
+
+    Write-Step "Messages of the commands"
+    # In another console: a redirection (6>&1) also gets the messages that are not shown
+    $Console = (Get-Process -Id $PID).Path
+    $Command = "Import-Module -Name '$ModulePath'; Switch-JavaVersion -Name '$($Jdk21.Name)' -Target Process"
+    $Messages = & $Console -NoProfile -Command $Command | Out-String
+    Assert-True ($Messages -like "*is now in use*") "Messages shown by default"
+    $Messages = & $Console -NoProfile -Command "$Command -InformationAction SilentlyContinue" | Out-String
+    Assert-True ($LASTEXITCODE -eq 0 -and -not $Messages.Trim()) "-InformationAction SilentlyContinue hides the messages ($Messages)"
 
     Write-Step "Remove-JavaEntry -RemoveDirectory"
     Assert-Throw { Remove-JavaEntry -Name $Jdk21.Name -RemoveDirectory } "*is the current JAVA_HOME*" "Refuses to remove the current JAVA_HOME"
@@ -294,6 +308,10 @@ else {
     Assert-True (-not $Warnings) "No warning for the Java of the Machine Path itself ($Warnings)"
     $Warnings = Switch-JavaVersion -Name $Jdk17.Name 3>&1 6>$null | Out-String -Width 1000
     Assert-True ($Warnings -like "*$($JdkLts.Path)\bin*machine Path*") "Warning names the Java of the Machine Path ($Warnings)"
+
+    Write-Step "Warning when the JAVA_HOME of the user replaces the one of the machine"
+    $Warnings = Switch-JavaVersion -Name "lts-again" -Target Machine 3>&1 6>$null | Out-String -Width 1000
+    Assert-True ($Warnings -like "*$($Jdk17.Path)*JAVA_HOME of your user*") "Warning names the JAVA_HOME of the user ($Warnings)"
 
     Write-Step "Update-Java -RemoveOld"
     # Make the latest update look like an old one: same Java, in another directory

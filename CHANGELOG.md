@@ -1,11 +1,31 @@
 ﻿# Changelog
 
-All notable changes to MyJavaManager is documented in this file.
+All notable changes to MyJavaManager are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.9.1] - 2026-12-20
+
+### Added
+
+- `Switch-JavaVersion -Target Machine` warns when the `JAVA_HOME` of the user is different, because it replaces the one of the machine in new consoles
+
+### Changed
+
+- Without any Java entry, the commands tell how to add one
+- The error about an inventory file that cannot be read names the file
+
+### Fixed
+
+- `Update-Java -RemoveOld` no longer removes the previous update when the latest one is on the disk but not in the inventory (e.g. because its name was already used)
+- `Switch-JavaVersion` works when the `Path` of the user does not exist, or when Windows Script Host is disabled
+- `Install-Java` works on Windows PowerShell 5.1 when the temporary folder is on another drive than the user folder
+- `Install-Java` still adds Java to the inventory when its temporary files cannot be removed
+- `-InformationAction` is no longer ignored: `-InformationAction SilentlyContinue` hides the messages of the commands
+- The cursor no longer jumps in the console when a menu is closed with Ctrl+C
 
 ## [0.9.0] - 2026-12-20
 
@@ -132,7 +152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release of the module
 
-[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.7.0...v0.8.0

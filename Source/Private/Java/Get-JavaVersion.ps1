@@ -36,12 +36,12 @@ function Get-JavaVersion {
     )
 
     process {
-        $JavaApplicatonPath = Join-Path -Path $Path -ChildPath "bin\java.exe"
+        $JavaApplicationPath = Join-Path -Path $Path -ChildPath "bin\java.exe"
         $JavaCompilerPath = Join-Path -Path $Path -ChildPath "bin\javac.exe"
 
         try {
-            $Version = (Get-Command -Name $JavaApplicatonPath -ErrorAction Stop).Version.ToString()
-            Write-Debug -Message "Version of Java application `"$JavaApplicatonPath`" is `"$Version`"."
+            $Version = (Get-Command -Name $JavaApplicationPath -ErrorAction Stop).Version.ToString()
+            Write-Debug -Message "Version of Java application `"$JavaApplicationPath`" is `"$Version`"."
         }
         catch {
             throw "Cannot get the version of Java application."

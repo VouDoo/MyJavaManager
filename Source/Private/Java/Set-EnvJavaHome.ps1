@@ -54,7 +54,7 @@ function Set-EnvJavaHome {
         if ($PSCmdlet.ShouldProcess("JAVA_HOME environment variable in '$Target' scope", "Set value to '$NormalizedPath'")) {
             if ($Target -ne "Process") {
                 try {
-                    [System.Environment]::SetEnvironmentVariable("JAVA_HOME", $NormalizedPath, [System.EnvironmentVariableTarget]::"$Target")
+                    [System.Environment]::SetEnvironmentVariable("JAVA_HOME", $NormalizedPath, $Target)
                     Write-Debug -Message "JAVA_HOME environment variable in $Target scope has been set to `"$NormalizedPath`"."
                 }
                 catch {
@@ -90,6 +90,13 @@ function Set-EnvJavaHome {
             if ($MachineJava -and $MachineJava -ne "$NormalizedPath\bin") {
                 Write-Warning -Message ("New consoles will still run the Java of `"$MachineJava`", because the machine Path comes before the user Path. " +
                     "Remove this directory from the machine Path, or run Switch-JavaVersion with -Target Machine as administrator.")
+            }
+        }
+        elseif ($Target -eq "Machine") {
+            $UserJavaHome = [System.Environment]::GetEnvironmentVariable("JAVA_HOME", [System.EnvironmentVariableTarget]::User)
+            if ($UserJavaHome -and $UserJavaHome.TrimEnd("\") -ne $NormalizedPath) {
+                Write-Warning -Message ("New consoles will still have `"$UserJavaHome`" as JAVA_HOME, because the JAVA_HOME of your user replaces the machine one. " +
+                    "Run Switch-JavaVersion with -Target User too.")
             }
         }
 

@@ -125,25 +125,12 @@ Describe "Inventory" {
         }
     }
 
-    Context "FileExists" {
-
-        It "Returns false when the inventory file does not exist" {
-            $Inventory.FileExists() | Should -BeFalse
-        }
-
-        It "Returns true once the inventory file has been saved" {
-            $Inventory.SaveFile()
-
-            $Inventory.FileExists() | Should -BeTrue
-        }
-    }
-
     Context "SaveFile and ReadFile" {
 
         It "Creates the directory of the file" {
             $Inventory.Path = Join-Path -Path $TestDrive -ChildPath "new/inventory.json"
             $Inventory.SaveFile()
-            $Inventory.FileExists() | Should -BeTrue
+            $Inventory.Path | Should -Exist
         }
 
         It "Round-trips several entries" {
@@ -224,8 +211,15 @@ Describe "Inventory" {
             $Inventory.JavaEntries[0].Name | Should -Be "jdk-17"
         }
 
-        It "Throws a clear error when the file does not exist" {
-            { $Inventory.ReadFile() } | Should -Throw "Cannot get content of the inventory file*"
+        It "Has no entry when the file does not exist" {
+            $Inventory.AddJavaEntry("jdk-17", $Jdk17Path)
+            $Inventory.ReadFile()
+            $Inventory.JavaEntries | Should -BeNullOrEmpty
+        }
+
+        It "Names the file when it is not valid JSON, instead of reading it as empty" {
+            Set-Content -Path $Inventory.Path -Value "not json"
+            { $Inventory.ReadFile() } | Should -Throw "Cannot read the inventory file*MyJavaManager.json*"
         }
     }
 }

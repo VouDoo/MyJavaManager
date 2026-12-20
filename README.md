@@ -127,10 +127,10 @@ Extract it to your user modules directory:
     Get-Command -Module MyJavaManager
     ```
 
-The fastest way to use the module is to import it from your [PowerShell profile](https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles) (run `$PROFILE` to get its path).
+The fastest way to use the module is to import it from your [PowerShell profile](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles) (run `$PROFILE` to get its path).
 Then, each time you will open your PowerShell console, the module will be automatically imported.
 
-Everything is in the folder `~\.java_packages`: the list of your Java versions (`inventory.json`), the packages and your providers.
+Everything is in the folder `~\.java_packages`: the inventory, i.e. the list of your Java versions (`inventory.json`), the packages and your providers.
 Before 0.9.0, the list was in `~\MyJavaManager.json`: it is moved when the module is imported.
 
 ### Download Java
@@ -181,7 +181,7 @@ In every URI, name and filter value, `{version}` is replaced by the Java feature
 | `versions.ltsUri` | No | URI of the API returning the LTS versions, when it is not `versions.uri`. `{version}` is not replaced in it. |
 | `package.uri` | No | URI of the API returning the list of packages of a version. |
 | `package.filter` | No | With `package.uri`: fields a package must have, with their values. All must match (text comparison, case-insensitive). |
-| `package.name` | Yes | Name of the package, shown in messages. |
+| `package.name` | Yes | Name of the package, shown in messages. With `package.uri`, it must be the name of the top-level directory of the archive (with or without `.zip`): `Update-Java` uses it to tell whether the latest update is installed. |
 | `package.link` | Yes | Download link of the package, a ZIP archive. |
 | `package.checksum` | With `package.uri` | Field holding the SHA256 checksum of the archive (64 hexadecimal characters). |
 | `package.checksumUri` | Without `package.checksum` | URI of a text file starting with the SHA256 checksum (e.g. `<checksum>  <file name>`). |
@@ -261,6 +261,7 @@ The `-Target` parameter defines where the change is saved:
 | `Process` | For the current console only. |
 
 Windows reads the `Path` of the machine before the one of your user. If the machine `Path` has another Java (Oracle's installer may add one), new consoles keep using it with `-Target User`: the command warns you and tells you what to do.
+In the same way, the `JAVA_HOME` of your user replaces the one of the machine: `-Target Machine` warns you when they are different.
 
 ### Update Java
 
@@ -294,6 +295,7 @@ The console switches to Java 21 when you enter the project or one of its subdire
 Only the current console is changed, as with `Switch-JavaVersion -Target Process`.
 
 - With a Java version (e.g. `21`), the latest update of this version in your inventory is used. You can also write the name of an entry (e.g. `Zulu-jdk-21.0.13.1`).
+- The file is read when you enter the project: after a change, leave the project and enter it again.
 - If you switch to another Java version inside the project, the console keeps it when you leave.
 - If no Java was in use before (no `JAVA_HOME`), the console keeps the Java of the project when you leave it.
 - If the version is not in your inventory, a warning tells you so: nothing is downloaded automatically.
@@ -324,13 +326,13 @@ With several versions, the ones that cannot be removed are kept, and reported at
 | `Enable-JavaAutoSwitch` | Switches the Java version automatically in the projects that have a `.myjavarc` file. |
 | `Remove-JavaEntry` | Removes a Java version from the inventory, and optionally its directory. |
 
-_Every command that changes something supports `-WhatIf` and `-Confirm`._
+_Every command that changes something supports `-WhatIf` and `-Confirm`. To hide the messages, use `-InformationAction SilentlyContinue` (not `Ignore`, which fails on Windows PowerShell 5.1)._
 
 ### Get help
 
 Read help files in [docs/cmdlet-help](docs/cmdlet-help).
 
-You can also use [the `Get-Help` Cmdlet](https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/get-help) to obtain more information about a command.
+You can also use [the `Get-Help` Cmdlet](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/get-help) to obtain more information about a command.
 
 ---
 

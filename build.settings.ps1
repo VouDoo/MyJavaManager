@@ -19,7 +19,6 @@ $Docs = Join-Path -Path $ProjectRoot -ChildPath "docs"
     # Source
     Source                      = $Source
     SourceHeader                = Get-Item -Path "$Source\$ModuleName.Header.ps1"
-    #SourceEnum                  = Get-ChildItem -Path "$Source\Enum" -Include "*.ps1" -Recurse -File
     SourceClasses               = Get-ChildItem -Path "$Source\Classes" -Include "*.ps1" -Recurse -File | Sort-Object Name
     SourcePrivateFunctions      = Get-ChildItem -Path "$Source\Private" -Filter "*.ps1" -Recurse -File
     SourcePublicFunctions       = Get-ChildItem -Path "$Source\Public" -Filter "*.ps1" -Recurse -File

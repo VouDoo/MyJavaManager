@@ -34,14 +34,6 @@ Task Build -depends Init, Clean {
     }
     "[{0}][module] Add header." -f $psake.context.currentTaskName
     Add-Content @ModuleFile -Value ((Get-Content -Path $Settings.SourceHeader.FullName) + "`n")
-    <#
-    Add-Content @ModuleFile -Value "#region Enum"
-    $Settings.SourceEnum | ForEach-Object -Process {
-        "[{0}][module] Add enum `"{1}`"." -f $psake.context.currentTaskName, $_.Basename
-        Add-Content @ModuleFile -Value (Get-Content -Path $_.FullName)
-    }
-    Add-Content @ModuleFile -Value "#endregion Enums`n"
-    #>
     Add-Content @ModuleFile -Value "#region Classes"
     $Settings.SourceClasses | ForEach-Object -Process {
         "[{0}][module] Add class `"{1}`"." -f $psake.context.currentTaskName, $_.Basename
@@ -176,13 +168,6 @@ Task platyPS -depends Build {
             "[{0}][outdir] Create help out directory." -f $psake.context.currentTaskName
             New-Item -Path $Settings.DocsHelpOut -ItemType Directory -Force -Verbose:$VerbosePreference | Out-Null
         }
-
-        # Update markdown help files
-        #if (Get-ChildItem -Path $Settings.DocsHelpOut -Filter *.md -Recurse) {
-        #    Get-ChildItem -Path $Settings.DocsHelpOut -Directory | ForEach-Object -Process {
-        #        Update-MarkdownHelp -Path $_.FullName -Verbose:$VerbosePreference | Out-Null
-        #    }
-        #}
 
         # Build markdown help files
         New-MarkdownHelp @platyPSParams

@@ -20,7 +20,7 @@ function Send-WMSettingChangeMessage {
     Send message to all windows in the system to apply environment changes.
 
     .LINK
-    - "WM_SETTINGCHANGE message" documentation: https://docs.microsoft.com/en-us/windows/win32/winmsg/wm-settingchange
+    - "WM_SETTINGCHANGE message" documentation: https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-settingchange
 
     #>
 

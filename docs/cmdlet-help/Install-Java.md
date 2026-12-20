@@ -29,21 +29,21 @@ Install-Java
 
 If in interactive PowerShell session, select a version of Java using menu.
 Else, pick the latest LTS (Long-Term Support) version of Java.
-Download and install the Java package in the .java_package folder.
+Download and install the Java package in the .java_packages folder.
 
 ### EXAMPLE 2
 ```
 Install-Java -Version 11
 ```
 
-Download and install Java 11 in the .java_package folder.
+Download and install Java 11 in the .java_packages folder.
 
 ### EXAMPLE 3
 ```
 Install-Java -Version 21 -Provider Adoptium
 ```
 
-Download and install Java 21 from Adoptium in the .java_package folder.
+Download and install Java 21 from Adoptium in the .java_packages folder.
 
 ## PARAMETERS
 

@@ -37,6 +37,17 @@ Describe "JavaPackage.Download" {
         $Item = $Package.Download($Destination)
         $Item.Name | Should -Be "jdk-any-name"
         Join-Path -Path $Destination -ChildPath "jdk-any-name\bin\java.exe" | Should -Exist
+        # The temporary directory is removed
+        Get-ChildItem -Path $Destination -Force | Should -HaveCount 1
+    }
+
+    It "Does not ask to remove a temporary directory that could not be created" {
+        Mock -CommandName Write-Warning
+        $File = Join-Path -Path $TestDrive -ChildPath "file"
+        Set-Content -Path $File -Value ""
+        $Package = New-TestPackage -RootDirectories "jdk-any-name"
+        { $ErrorActionPreference = "Stop"; $Package.Download($File) } | Should -Throw "Cannot download Java package*"
+        Should -Invoke -CommandName Write-Warning -Times 0 -Exactly
     }
 
     It "Fails when the checksum does not match" {
@@ -59,7 +70,7 @@ Describe "JavaPackage.Download" {
         # The Java home is one level too deep
         $Package = New-TestPackage -RootDirectories "outer\jdk"
         { $Package.Download($Destination) } | Should -Throw "*not a Java home directory*"
-        Get-ChildItem -Path $Destination | Should -BeNullOrEmpty
+        Get-ChildItem -Path $Destination -Force | Should -BeNullOrEmpty
     }
 }
 

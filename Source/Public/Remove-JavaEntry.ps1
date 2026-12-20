@@ -63,7 +63,6 @@ function Remove-JavaEntry {
     )
 
     begin {
-        $InformationPreference = "Continue"
         $ErrorActionPreference = "Stop"
         $Failures = @()
         $PreviewedNames = @()
@@ -73,39 +72,14 @@ function Remove-JavaEntry {
         # An entry that cannot be removed does not prevent the removal of the next ones: errors are reported at the end
         try {
             $Inventory = New-Object -TypeName Inventory
-
-            if (-not $Inventory.FileExists()) {
-                Write-Error -Message "The inventory file does not exist."
-            }
-
             $Inventory.ReadFile()
 
-            if (-not $Inventory.JavaEntries) {
-                Write-Error -Message "There is no Java entry in the inventory."
-            }
-
-            $JavaEntryNames = @()
-            $Inventory.JavaEntries | ForEach-Object -Process {
-                $JavaEntryNames += $_.Name
-            }
-
-            if (-not $Name) {
-                if ([Environment]::UserInteractive) {
-                    $Name = Use-InteractiveSelectionMenu -Items $JavaEntryNames -Header "Select Java entry:"
-                    if (-not $Name) { return }
-                }
-                else {
-                    Write-Error -Message "Parameter `"Name`" cannot be an empty string."
-                }
-            }
-
-            if (-not $Inventory.JavaEntryExists($Name)) {
-                Write-Error -Message "Java entry with name `"$Name`" does not exist."
-            }
+            $Entry = Select-JavaEntry -Inventory $Inventory -Name $Name
+            if (-not $Entry) { return }
+            $Name = $Entry.Name
 
             if ($RemoveDirectory) {
-                $Entry = $Inventory.GetJavaEntry($Name)
-                $OtherEntries = @($Inventory.JavaEntries | Where-Object -Property Name -NotIn (@($Entry.Name) + $PreviewedNames))
+                $OtherEntries = @($Inventory.JavaEntries | Where-Object -Property Name -NotIn (@($Name) + $PreviewedNames))
                 $Removal = Get-JavaHomeRemovalStatus -Path $Entry.Path -OtherEntries $OtherEntries
 
                 switch ($Removal.Status) {
@@ -113,10 +87,10 @@ function Remove-JavaEntry {
                         Write-Warning -Message ("Directory `"{0}`" does not exist. Only the Java entry will be removed." -f $Entry.Path)
                     }
                     "NotJavaHome" {
-                        Write-Error -Message ("Java entry `"{0}`" is kept: directory `"{1}`" is not a Java home directory. Run without -RemoveDirectory to remove only the Java entry." -f $Entry.Name, $Entry.Path)
+                        Write-Error -Message ("Java entry `"{0}`" is kept: directory `"{1}`" is not a Java home directory. Run without -RemoveDirectory to remove only the Java entry." -f $Name, $Entry.Path)
                     }
                     "InUse" {
-                        Write-Error -Message ("Java entry `"{0}`" is kept: directory `"{1}`" is the current JAVA_HOME. Switch to another Java version first." -f $Entry.Name, $Entry.Path)
+                        Write-Error -Message ("Java entry `"{0}`" is kept: directory `"{1}`" is the current JAVA_HOME. Switch to another Java version first." -f $Name, $Entry.Path)
                     }
                     "Shared" {
                         Write-Warning -Message ("Directory `"{0}`" is also used by Java entries: {1}. Only the Java entry will be removed." -f $Entry.Path, ($Removal.SharedWith -join ", "))
@@ -129,7 +103,7 @@ function Remove-JavaEntry {
                                 Rename-Item -LiteralPath $Entry.Path -NewName (Split-Path -Path $DirectoryToRemove -Leaf)
                             }
                             catch {
-                                Write-Error -Message ("Java entry `"{0}`" is kept: cannot remove directory `"{1}`", which may be in use. {2}" -f $Entry.Name, $Entry.Path, $_.Exception.Message)
+                                Write-Error -Message ("Java entry `"{0}`" is kept: cannot remove directory `"{1}`", which may be in use. {2}" -f $Name, $Entry.Path, $_.Exception.Message)
                             }
                             try {
                                 Remove-Item -LiteralPath $DirectoryToRemove -Recurse -Force

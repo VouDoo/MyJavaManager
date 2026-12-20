@@ -80,44 +80,18 @@ function Switch-JavaVersion {
     )
 
     begin {
-        $InformationPreference = "Continue"
         $ErrorActionPreference = "Stop"
     }
 
     process {
         if ($PSCmdlet.ParameterSetName -eq "UseInventory") {
             $Inventory = New-Object -TypeName Inventory
-
-            if (-not $Inventory.FileExists()) {
-                Write-Error -Message "The inventory file does not exist."
-            }
-
             $Inventory.ReadFile()
 
-            if (-not $Inventory.JavaEntries) {
-                Write-Error -Message "There is no Java entry in the inventory."
-            }
-
-            $JavaEntryNames = @()
-            $Inventory.JavaEntries | ForEach-Object -Process {
-                $JavaEntryNames += $_.Name
-            }
-
-            if (-not $Name) {
-                if ([Environment]::UserInteractive) {
-                    $Name = Use-InteractiveSelectionMenu -Items $JavaEntryNames -Header "Select Java entry:"
-                    if (-not $Name) { return }
-                }
-                else {
-                    Write-Error -Message "Parameter `"Name`" cannot be an empty string."
-                }
-            }
-
-            if (-not $Inventory.JavaEntryExists($Name)) {
-                Write-Error -Message "Java entry with name `"$Name`" does not exist."
-            }
-
-            $Path = $Inventory.GetJavaEntry($Name).Path
+            $Entry = Select-JavaEntry -Inventory $Inventory -Name $Name
+            if (-not $Entry) { return }
+            $Name = $Entry.Name
+            $Path = $Entry.Path
         }
         else {
             # Resolve against the PowerShell location ($PWD, ~), not the .NET process working directory
