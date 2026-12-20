@@ -27,7 +27,7 @@ class JavaProvider {
             }
         }
         $Versions = $this.Definition.versions
-        if (($Versions.available -is [string] -or $Versions.lts -is [string]) -and -not $Versions.uri) {
+        if (-not $Versions.uri -and ($Versions.available -is [string] -or ($Versions.lts -is [string] -and -not $Versions.ltsUri))) {
             $Errors += "`"versions.uri`" is missing (needed when versions are read from an API)"
         }
         $Package = $this.Definition.package
@@ -138,13 +138,22 @@ class JavaProvider {
     hidden [int[]] GetVersions([string] $Kind) {
         $Versions = $this.Definition.versions.$Kind
         if ($Versions -is [string]) {
-            # Field of the response of the versions API
-            $Response = [JavaProvider]::Fetch($this.Definition.versions.uri) | ConvertFrom-Json
+            # Field of the response of the versions API, or of each item when the response is a list
             $Field = $Versions
-            $Versions = [JavaProvider]::GetField($Response, $Field)
-            if ($null -eq $Versions) {
-                throw "Provider $($this.Name) returned no field `"$Field`" (set in `"versions.$Kind`")."
+            $Uri = $this.Definition.versions.uri
+            if ($Kind -eq "lts" -and $this.Definition.versions.ltsUri) {
+                $Uri = $this.Definition.versions.ltsUri
             }
+            $Architecture = $this.Definition.architectures.([JavaProvider]::GetSystemArchitecture())
+            $Response = [JavaProvider]::FetchPages($Uri.Replace("{arch}", $Architecture))
+            $Versions = foreach ($Item in $Response) {
+                $Value = [JavaProvider]::GetField($Item, $Field)
+                if ($null -eq $Value) {
+                    throw "Provider $($this.Name) returned no field `"$Field`" (set in `"versions.$Kind`")."
+                }
+                $Value
+            }
+            $Versions = [int[]] @($Versions) | Sort-Object -Unique
         }
         return $Versions
     }
@@ -166,18 +175,40 @@ class JavaProvider {
     }
 
     hidden static [object] GetField([object] $Object, [string] $FieldPath) {
-        # Field path with dots, e.g. "binary.package.link"
+        # Field path with dots, e.g. "binary.package.link", or "java_version.0" for the first item of a list
         foreach ($Segment in $FieldPath -split "\.") {
             if ($null -eq $Object) {
                 return $null
             }
-            $Object = $Object.$Segment
+            # Not "$Object = if ...": it would turn an empty list into $null
+            if ($Object -is [array] -and $Segment -match "^\d+$") {
+                $Object = $Object[[int] $Segment]
+            }
+            else {
+                $Object = $Object.$Segment
+            }
         }
         return $Object
     }
 
     hidden static [string] Expand([string] $Template, [int] $FeatureVersion, [string] $Architecture) {
         return $Template.Replace("{version}", "$FeatureVersion").Replace("{arch}", $Architecture)
+    }
+
+    hidden static [object[]] FetchPages([string] $Uri) {
+        # Items of all the pages of a JSON response: the Link header gives the URI of the next page
+        $Items = while ($Uri) {
+            $Response = [JavaPackage]::GetResponse($Uri)
+            try {
+                # Parentheses: Windows PowerShell 5.1 would return a JSON list as a single item
+                ([System.IO.StreamReader]::new($Response.GetResponseStream(), [System.Text.Encoding]::UTF8).ReadToEnd() | ConvertFrom-Json)
+                $Uri = [regex]::Match($Response.Headers["Link"], '<([^>]+)>;\s*rel="next"').Groups[1].Value
+            }
+            finally {
+                $Response.Close()
+            }
+        }
+        return $Items
     }
 
     hidden static [string] Fetch([string] $Uri) {

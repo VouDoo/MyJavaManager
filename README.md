@@ -6,7 +6,7 @@
 
 MyJavaManager is a PowerShell module to install, track and switch between Java versions on Windows.
 
-- **Download Java** from [Adoptium](https://adoptium.net/) (Eclipse Temurin JDK), for the architecture of your system (x64 or ARM64)
+- **Download Java** from [Adoptium](https://adoptium.net/) (Eclipse Temurin JDK) or [Azul Zulu](https://www.azul.com/downloads/), for the architecture of your system (x64 or ARM64)
 - **Keep track** of your Java versions in an inventory (JSON file), including the ones you installed yourself
 - **Switch between Java versions** in one command: `JAVA_HOME` and `Path` are updated, in the current console too
 - **Remove** a Java version, and optionally its directory, safely
@@ -139,15 +139,21 @@ Invoke-DownloadJavaPackage -Version 21
 - Without `-Version`, a menu lets you pick the version (LTS versions are marked, e.g. `21 (LTS)`).
   In a non-interactive session, the latest LTS (Long-Term Support) version is downloaded.
 - The package is installed in `~\.java_packages`, and an entry is added to the inventory.
-  With a provider other than `Adoptium`, the provider name is added to both: `~\.java_packages\Microsoft`, and an entry like `Microsoft-jdk-21.0.5.0`.
+  With a provider other than `Adoptium`, the provider name is added to both: `~\.java_packages\Zulu`, and an entry like `Zulu-jdk-21.0.5.0`.
 - The package matches the architecture of your system (x64 or ARM64).
-  Adoptium provides Windows ARM64 packages for some Java versions only.
-- `-Provider` picks where Java is downloaded from: `Adoptium` (built-in, the default) or a [provider you add](#add-a-provider).
+- `-Provider` picks where Java is downloaded from: a built-in provider (`Adoptium` by default) or a [provider you add](#add-a-provider).
+
+| Built-in provider | JDK | Windows ARM64 |
+| --- | --- | --- |
+| `Adoptium` (default) | [Eclipse Temurin](https://adoptium.net/) | Some versions only |
+| `Zulu` | [Azul Zulu](https://www.azul.com/downloads/) | Some versions only |
+
+The available versions are read from the vendors, so new Java versions show up without updating the module.
 
 ### Add a provider
 
 A provider is a JSON file in `~\.java_packages\providers` (create the folder). Its file name is the provider name: `Microsoft.json` is used with `-Provider Microsoft`.
-A file named after a built-in provider (`Adoptium.json`) replaces it.
+A file named after a built-in provider (e.g. `Zulu.json`) replaces it.
 
 > [!WARNING]
 > Only add provider files you trust as much as a script: a provider chooses the Java that ends up on your Path.
@@ -164,9 +170,10 @@ In every URI, name and filter value, `{version}` is replaced by the Java feature
 | Field | Required | Description |
 | --- | --- | --- |
 | `architectures` | Yes | Maps the system architecture (`x64`, `ARM64`) to the provider's name for it, e.g. `{ "x64": "x64", "ARM64": "aarch64" }`. On a system whose architecture is not listed, the download fails. |
-| `versions.available` | Yes | Versions you can download: a list (`[17, 21, 25]`), or the field holding the list in the response of `versions.uri`. |
+| `versions.available` | Yes | Versions you can download: a list (`[17, 21, 25]`), or the field holding the list in the response of `versions.uri`. When the response is a list of packages, the field is read from each package. |
 | `versions.lts` | Yes | LTS versions, in the same form (`[]` if none: the latest version is then the non-interactive default). |
-| `versions.uri` | When versions are fields | URI of the API returning the versions. |
+| `versions.uri` | When versions are fields | URI of the API returning the versions. `{version}` is not replaced in it. The next pages are read too when the response has a `Link` header. |
+| `versions.ltsUri` | No | URI of the API returning the LTS versions, when it is not `versions.uri`. `{version}` is not replaced in it. |
 | `package.uri` | No | URI of the API returning the list of packages of a version. |
 | `package.filter` | No | With `package.uri`: fields a package must have, with their values. All must match (text comparison, case-insensitive). |
 | `package.name` | Yes | Name of the package, shown in messages. |
@@ -174,11 +181,11 @@ In every URI, name and filter value, `{version}` is replaced by the Java feature
 | `package.checksum` | With `package.uri` | Field holding the SHA256 checksum of the archive (64 hexadecimal characters). |
 | `package.checksumUri` | Without `package.checksum` | URI of a text file starting with the SHA256 checksum (e.g. `<checksum>  <file name>`). |
 
-Fields are written with dots from the response, or from the package for `package.*` fields: `binary.package.link`. A missing field is empty, and the download fails with a message naming the problem.
+Fields are written with dots from the response, or from the package for `package.*` fields: `binary.package.link`. A number is a position in a list: `java_version.0` is its first item. A missing field is empty, and the download fails with a message naming the problem.
 
-Limits: the archive must be a ZIP file with a single top-level directory (the Java home), the checksum must be SHA256, and the API must return its list of packages at the top level of the response (filter in the query string of `package.uri` when the API allows it, as in the Azul example).
+Limits: the archive must be a ZIP file with a single top-level directory (the Java home), the checksum must be SHA256, and the API must return its list of packages at the top level of the response (filter in the query string of `package.uri` when the API allows it, as in the built-in Zulu provider).
 
-The built-in [Adoptium provider](Source/Data/Providers/Adoptium.json) reads an API. Examples of other providers (not tested by the module's CI):
+The [built-in providers](Source/Data/Providers) use the same format. Examples of other providers, at a known address and with a fixed list of versions:
 
 <details>
 <summary>Microsoft Build of OpenJDK (<code>Microsoft.json</code>)</summary>
@@ -208,24 +215,6 @@ The built-in [Adoptium provider](Source/Data/Providers/Adoptium.json) reads an A
     "name": "amazon-corretto-{version}",
     "link": "https://corretto.aws/downloads/latest/amazon-corretto-{version}-{arch}-windows-jdk.zip",
     "checksumUri": "https://corretto.aws/downloads/latest_sha256/amazon-corretto-{version}-{arch}-windows-jdk.zip"
-  }
-}
-```
-
-</details>
-
-<details>
-<summary>Azul Zulu (<code>Zulu.json</code>)</summary>
-
-```json
-{
-  "architectures": { "x64": "x64", "ARM64": "aarch64" },
-  "versions": { "available": [8, 11, 17, 21, 25], "lts": [8, 11, 17, 21, 25] },
-  "package": {
-    "uri": "https://api.azul.com/metadata/v1/zulu/packages/?java_version={version}&os=windows&arch={arch}&archive_type=zip&java_package_type=jdk&javafx_bundled=false&crac_supported=false&release_status=ga&availability_types=CA&latest=true&include_fields=sha256_hash",
-    "name": "name",
-    "link": "download_url",
-    "checksum": "sha256_hash"
   }
 }
 ```
@@ -282,7 +271,7 @@ If other entries use the same directory, only the entry is removed.
 
 | Command | Description |
 | :------ | :---------- |
-| `Invoke-DownloadJavaPackage` | Downloads and installs a Java package from Adoptium, and adds it to the inventory. |
+| `Invoke-DownloadJavaPackage` | Downloads and installs a Java package from a provider (Adoptium by default), and adds it to the inventory. |
 | `Add-JavaEntry` | Adds an existing Java installation to the inventory. |
 | `Get-JavaEntry` | Gets the Java versions of the inventory. |
 | `Switch-JavaVersion` | Switches the Java version in use (`JAVA_HOME` and `Path`). |

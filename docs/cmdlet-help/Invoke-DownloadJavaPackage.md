@@ -63,7 +63,7 @@ Accept wildcard characters: False
 ```
 
 ### -Provider
-Provider to download Java from: Adoptium (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named Adoptium.json replaces the built-in provider).
+Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named after a built-in provider replaces it).
 
 ```yaml
 Type: String

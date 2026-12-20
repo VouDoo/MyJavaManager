@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Built-in provider `Zulu` (Azul Zulu) for `Invoke-DownloadJavaPackage -Provider`, next to `Adoptium` which stays the default
+- Provider files can read the LTS versions from another URI (`versions.ltsUri`), use `{arch}` in the URIs of the versions, and read the versions from a list of packages
+- `Invoke-DownloadJavaPackage` shows the progress of the download
+
+### Fixed
+
+- `Invoke-DownloadJavaPackage` only offers the Adoptium versions that have a package for the architecture of the system (on ARM64, most of the listed versions could not be downloaded, including the default one)
+- `Invoke-DownloadJavaPackage` fails before the download, not after, when the package of a built-in provider is already installed
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

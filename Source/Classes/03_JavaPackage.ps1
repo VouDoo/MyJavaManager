@@ -85,9 +85,22 @@ class JavaPackage {
         try {
             $File = [System.IO.File]::Create($Path)
             try {
-                $Response.GetResponseStream().CopyTo($File)
+                $Stream = $Response.GetResponseStream()
+                $Buffer = [byte[]]::new(1MB)
+                $LastPercent = -1
+                while (($Count = $Stream.Read($Buffer, 0, $Buffer.Length)) -gt 0) {
+                    $File.Write($Buffer, 0, $Count)
+                    if ($Response.ContentLength -le 0) { continue }
+                    $Percent = [int] [System.Math]::Floor(100 * $File.Length / $Response.ContentLength)
+                    # Only when the percentage changes: Write-Progress is slow on Windows PowerShell 5.1
+                    if ($Percent -ne $LastPercent) {
+                        Write-Progress -Activity "Downloading Java" -Status ("{0:N0} / {1:N0} MB" -f ($File.Length / 1MB), ($Response.ContentLength / 1MB)) -PercentComplete $Percent
+                        $LastPercent = $Percent
+                    }
+                }
             }
             finally {
+                Write-Progress -Activity "Downloading Java" -Completed
                 $File.Dispose()
             }
         }
@@ -113,6 +126,11 @@ class JavaPackage {
             # Create temporary directory
             New-Item -Path $TempDirectory -ItemType Directory | Out-Null
             Write-Debug -Message "Temporary directory created `"$TempDirectory`"."
+
+            # Fail before the download when possible: most vendors name the directory after the package
+            if (Test-Path -Path (Join-Path -Path $DestinationDirectory -ChildPath ($this.Name -replace "\.zip$"))) {
+                throw "Package `"{0}`" already exists in destination directory `"{1}`"." -f $this.Name, $DestinationDirectory
+            }
 
             # Download archive
             [JavaPackage]::DownloadFile($this.Uri, $DownloadDestinationArchive)
