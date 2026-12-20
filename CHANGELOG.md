@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-20
+
+First stable version: the names of the commands and of their parameters will not change before 2.0.0.
+
+### Changed
+
+- The README is organised around the daily use, and the help of the commands is clearer
+
 ### Fixed
 
 - `Install-Java` without `-Version` installs the latest LTS version when the output of PowerShell is redirected (e.g. `pwsh -File setup.ps1 > log.txt`), instead of a technical error
@@ -215,7 +223,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release of the module
 
-[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.12.1...v1.0.0
 [0.12.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.11.0...v0.11.1
