@@ -48,14 +48,16 @@ function Find-JavaEntry {
 
         $Order = 0
         $Inventory.JavaEntries | Where-Object -FilterScript { Test-JavaHomeDirectory -Path $_.Path } | ForEach-Object -Process {
-            # "jdk-21.0.13.1" -> 21.0.13.1. Java 8 writes its update differently: 8.0.3920.8 is 8.0.392 (8u392)
-            [pscustomobject]@{ Entry = $_; Order = ($Order++); Version = [version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-") }
-        } | Where-Object -FilterScript {
-            $Update = if ($_.Version.Major -eq 8) { "8.0.$($_.Version.Build / 10)" } else { "$($_.Version)" }
-            $Version -in "$($_.Version.Major)", $Update, ($Update -replace "\.0$")
-        } |
-            # Same update from several vendors: the first one of the inventory (Sort-Object alone gives any of them in Windows PowerShell 5.1)
-            Sort-Object -Property @{ Expression = "Version"; Descending = $true }, Order |
+            [pscustomobject]@{
+                Entry   = $_
+                Version = Get-JavaUpdate -Path $_.Path
+                IsExact = $_.Path -like "*\.myjavamanager\exact\*"
+                Order   = ($Order++)
+            }
+        } | Where-Object -FilterScript { $Version -in "$($_.Version.Major)", "$($_.Version)", ("$($_.Version)" -replace "\.0$") } |
+            # Same update twice: for 21, not the one installed with an exact version, which Update-Java never updates. For 21.0.2, this one.
+            # Then the first one of the inventory (Sort-Object alone gives any of them in Windows PowerShell 5.1)
+            Sort-Object -Property @{ Expression = "Version"; Descending = $true }, @{ Expression = "IsExact"; Descending = $Version -match "\." }, Order |
             Select-Object -First 1 -ExpandProperty Entry
     }
 }

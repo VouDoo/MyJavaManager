@@ -17,7 +17,7 @@ Install-Java [[-Version] <String>] [-Provider <String>] [-WhatIf] [-Confirm] [<C
 ```
 
 ## DESCRIPTION
-Download and install a Java package from a provider (Adoptium by default) in ~\.myjavamanager\packages, and add it to the inventory file.
+Download and install a Java package from a provider (Adoptium by default) in ~\.myjavamanager\packages (or ~\.myjavamanager\exact for an exact version), and add it to the inventory file.
 If this update is already installed, nothing is downloaded.
 The package matches the architecture of the system (x64 or ARM64).
 

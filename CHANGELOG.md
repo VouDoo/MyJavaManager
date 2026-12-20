@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With an exact version in a `.java-version` file, `Enable-JavaAutoSwitch` uses this update when it is in the inventory, instead of the latest one of the same Java version
 
+### Fixed
+
+- `Switch-JavaVersion 11` could choose an old Java from Azul Zulu instead of a newer one: some old packages write the version of Zulu, not the one of Java, in `java.exe`
+
 ## [1.0.0] - 2026-12-20
 
 First stable version: the names of the commands and of their parameters will not change before 2.0.0.

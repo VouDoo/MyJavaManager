@@ -6,7 +6,7 @@ function Install-Java {
     Install a Java version.
 
     .DESCRIPTION
-    Download and install a Java package from a provider (Adoptium by default) in ~\.myjavamanager\packages, and add it to the inventory file.
+    Download and install a Java package from a provider (Adoptium by default) in ~\.myjavamanager\packages (or ~\.myjavamanager\exact for an exact version), and add it to the inventory file.
     If this update is already installed, nothing is downloaded.
     The package matches the architecture of the system (x64 or ARM64).
 
@@ -132,7 +132,7 @@ function Install-Java {
             }
 
             if ($IsExact) {
-                $Version = $Version -replace "(?<=\..+\..+)\.0$"  # 21.0.2.0 is 21.0.2
+                $Version = $Version -replace "^(\d+\.\d+\.\d+)\.0$", '$1'  # 21.0.2.0 is 21.0.2
                 $Updates = @($JavaProvider.GetAllPackages($FeatureVersion))
                 $Update = $Updates | Where-Object -Property Version -EQ $Version | Select-Object -First 1
                 if (-not $Update) {
@@ -140,12 +140,15 @@ function Install-Java {
                 }
                 $Package = [JavaPackage]::new($Update.Name, $Update.Link, $Update.Checksum)
                 $Directories = @(Join-Path -Path $DestinationDirectory -ChildPath $Package.GetDirectoryName())
+                $ExactName = "jdk-$Version-exact"
+                if (-not $IsDefaultProvider) { $ExactName = "$($JavaProvider.Name)-$ExactName" }
             }
             else {
                 $Package = $JavaProvider.GetPackage($Version)
                 $Directories = $DestinationDirectory, $OldDestinationDirectory | Join-Path -ChildPath $Package.GetDirectoryName()
             }
-            $InstalledEntry = Get-JavaEntry | Where-Object -FilterScript { $_.Path -in $Directories -and (Test-JavaHomeDirectory -Path $_.Path) } | Select-Object -First 1
+            # Also by name: the directory of some packages does not have the name that the provider gives
+            $InstalledEntry = Get-JavaEntry | Where-Object -FilterScript { ($_.Path -in $Directories -or ($IsExact -and $_.Name -eq $ExactName)) -and (Test-JavaHomeDirectory -Path $_.Path) } | Select-Object -First 1
             if ($InstalledEntry) {
                 $Installed = if ($IsExact) { "Java $Version" } else { "The latest update of Java $Version" }
                 Write-Information -MessageData "$Installed is already installed: Java entry `"$($InstalledEntry.Name)`"."
@@ -171,10 +174,11 @@ function Install-Java {
 
                 try {
                     $EntryParams = @{ Path = $PackagePath }
-                    if ($IsExact -or -not $IsDefaultProvider) {
-                        $Prefix = if (-not $IsDefaultProvider) { "$($JavaProvider.Name)-" }
-                        $Suffix = if ($IsExact) { "-exact" }
-                        $EntryParams.CustomName = "$Prefix$(Get-JavaVersion -Path $PackagePath)$Suffix"
+                    if ($IsExact) {
+                        $EntryParams.CustomName = $ExactName
+                    }
+                    elseif (-not $IsDefaultProvider) {
+                        $EntryParams.CustomName = "{0}-{1}" -f $JavaProvider.Name, (Get-JavaVersion -Path $PackagePath)
                     }
                     Add-JavaEntry @EntryParams
                 }

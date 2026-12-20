@@ -52,7 +52,8 @@ function Invoke-JavaAutoSwitch {
                     $script:AutoSwitchLastJavaHome = $env:JAVA_HOME
                     return
                 }
-                Write-Warning -Message "This project uses Java `"$($Versions[0])`", which is not installed or not in the inventory. Add it with Install-Java or Add-JavaEntry."
+                # The last one: any update is accepted for a .java-version file, and the exact one may be the numbering of a vendor
+                Write-Warning -Message "This project uses Java `"$($Versions[-1])`", which is not installed or not in the inventory. Add it with Install-Java or Add-JavaEntry."
             }
 
             # Outside a project, or without the Java version of the project: do not keep the one of the previous project

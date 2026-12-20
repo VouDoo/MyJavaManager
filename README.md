@@ -137,7 +137,7 @@ Install-Java 21 -Provider Zulu      # Install it from Azul Zulu instead of Adopt
 - New Java versions show up by themselves, without updating the module.
 - On ARM64, some versions are not available, depending on the vendor.
 
-An **exact version** is useful to have the same Java as your production server. Press <kbd>Tab</kbd> after `Install-Java 21.0.` to see the updates that you can install. Their entries end with `-exact`, such as `jdk-21.0.2.0-exact`, and `Update-Java` never replaces nor removes them. For Java 8, write `8.0.392` for 8u392.
+An **exact version** is useful to have the same Java as your production server. Press <kbd>Tab</kbd> after `Install-Java 21.0.` to see the updates that you can install. Their entries end with `-exact`, such as `jdk-21.0.2-exact`, and `Update-Java` never replaces nor removes them. For Java 8, write `8.0.392` for 8u392.
 Prefer `Install-Java 21` in the other cases: old updates have known security problems.
 
 To use another vendor, such as Microsoft or Amazon Corretto, [add a provider](docs/providers.md).
