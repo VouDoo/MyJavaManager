@@ -1,9 +1,9 @@
-function Invoke-DownloadJavaPackage {
+function Install-Java {
 
     <#
 
     .SYNOPSIS
-    Download a Java package.
+    Install Java.
 
     .DESCRIPTION
     Download and install a Java package from a provider (Adoptium by default) and add an associated entry to the inventory file.
@@ -16,32 +16,32 @@ The package matches the architecture of the system (x64 or ARM64).
     Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named after a built-in provider replaces it).
 
     .INPUTS
-    None. You cannot pipe objects to Invoke-DownloadJavaPackage.
+    None. You cannot pipe objects to Install-Java.
 
     .OUTPUTS
     System.Void. None.
 
     .EXAMPLE
-    PS> Invoke-DownloadJavaPackage
+    PS> Install-Java
 
     If in interactive PowerShell session, select a version of Java using menu.
     Else, pick the latest LTS (Long-Term Support) version of Java.
     Download and install the Java package in the .java_package folder.
 
     .EXAMPLE
-    PS> Invoke-DownloadJavaPackage -Version 11
+    PS> Install-Java -Version 11
 
     Download and install Java 11 in the .java_package folder.
 
     .EXAMPLE
-    PS> Invoke-DownloadJavaPackage -Version 21 -Provider Adoptium
+    PS> Install-Java -Version 21 -Provider Adoptium
 
     Download and install Java 21 from Adoptium in the .java_package folder.
 
     #>
 
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseApprovedVerbs", "", Scope = "Function", Target = "*")]
     [OutputType([void])]
+    [Alias("Invoke-DownloadJavaPackage")]  # Name of the command before 0.7.0
     [CmdletBinding(SupportsShouldProcess = $true)]
     param (
         [Parameter(

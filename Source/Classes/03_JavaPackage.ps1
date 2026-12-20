@@ -109,6 +109,16 @@ class JavaPackage {
         }
     }
 
+    [string] GetDirectoryName() {
+
+        <#
+        .Description
+        Get the expected name of the top-level directory of the archive: the vendors that have an API name it after the package.
+        #>
+
+        return $this.Name -replace "\.zip$"
+    }
+
     [System.IO.FileSystemInfo] Download($DestinationDirectory) {
 
         <#
@@ -127,8 +137,8 @@ class JavaPackage {
             New-Item -Path $TempDirectory -ItemType Directory | Out-Null
             Write-Debug -Message "Temporary directory created `"$TempDirectory`"."
 
-            # Fail before the download when possible: most vendors name the directory after the package
-            if (Test-Path -Path (Join-Path -Path $DestinationDirectory -ChildPath ($this.Name -replace "\.zip$"))) {
+            # Fail before the download when possible
+            if (Test-Path -Path (Join-Path -Path $DestinationDirectory -ChildPath $this.GetDirectoryName())) {
                 throw "Package `"{0}`" already exists in destination directory `"{1}`"." -f $this.Name, $DestinationDirectory
             }
 

@@ -1,7 +1,7 @@
 class JavaProvider {
 
     <#
-    Provider that Invoke-DownloadJavaPackage downloads Java from, described by a JSON file
+    Provider that Install-Java downloads Java from, described by a JSON file
     (format documented in the README, "Add a provider" section).
     The provider name is the file name without extension.
     #>

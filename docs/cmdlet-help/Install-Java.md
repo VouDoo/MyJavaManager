@@ -5,15 +5,15 @@ online version:
 schema: 2.0.0
 ---
 
-# Invoke-DownloadJavaPackage
+# Install-Java
 
 ## SYNOPSIS
-Download a Java package.
+Install Java.
 
 ## SYNTAX
 
 ```
-Invoke-DownloadJavaPackage [[-Version] <Int32>] [-Provider <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Install-Java [[-Version] <Int32>] [-Provider <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -24,7 +24,7 @@ The package matches the architecture of the system (x64 or ARM64).
 
 ### EXAMPLE 1
 ```
-Invoke-DownloadJavaPackage
+Install-Java
 ```
 
 If in interactive PowerShell session, select a version of Java using menu.
@@ -33,14 +33,14 @@ Download and install the Java package in the .java_package folder.
 
 ### EXAMPLE 2
 ```
-Invoke-DownloadJavaPackage -Version 11
+Install-Java -Version 11
 ```
 
 Download and install Java 11 in the .java_package folder.
 
 ### EXAMPLE 3
 ```
-Invoke-DownloadJavaPackage -Version 21 -Provider Adoptium
+Install-Java -Version 21 -Provider Adoptium
 ```
 
 Download and install Java 21 from Adoptium in the .java_package folder.
@@ -113,7 +113,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### None. You cannot pipe objects to Invoke-DownloadJavaPackage.
+### None. You cannot pipe objects to Install-Java.
 ## OUTPUTS
 
 ### System.Void. None.
