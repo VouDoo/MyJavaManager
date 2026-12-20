@@ -13,7 +13,7 @@ function Get-JavaEntry {
     None. You cannot pipe objects to Get-JavaEntry.
 
     .OUTPUTS
-    System.Object. Array of Java entry objects.
+    System.Object. Array of Java entry objects, or nothing when the inventory is empty.
 
     .EXAMPLE
     PS> Get-JavaEntry
@@ -40,10 +40,6 @@ function Get-JavaEntry {
     process {
         $Inventory = New-Object -TypeName Inventory
         $Inventory.ReadFile()
-
-        if (-not $Inventory.JavaEntries) {
-            Write-Error -Message "There is no Java entry in the inventory. Add one with Install-Java or Add-JavaEntry."
-        }
 
         $Inventory.JavaEntries | Select-Object -Property Name, Path, @{
             Name       = "InUse"

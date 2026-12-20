@@ -38,7 +38,7 @@ function Get-JavaEntryCompletion {
 
     process {
         $Prefix = $WordToComplete.Trim("'`"")
-        (Get-JavaEntry).Name | Where-Object -FilterScript { $_ -like "$Prefix*" } | ForEach-Object -Process {
+        Get-JavaEntry | Select-Object -ExpandProperty Name | Where-Object -FilterScript { $_ -like "$Prefix*" } | ForEach-Object -Process {
             if ($_ -match "[^\w.-]") { "'{0}'" -f $_.Replace("'", "''") } else { $_ }
         }
     }

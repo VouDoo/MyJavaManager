@@ -116,6 +116,13 @@ Describe "Update-Java" {
         Should -Invoke -CommandName Install-Java -Times 0 -Exactly
     }
 
+    It "Does nothing when the inventory is empty" {
+        Mock -CommandName Get-JavaEntry
+        Update-Java
+        Should -Invoke -CommandName Install-Java -Times 0 -Exactly
+        Should -Invoke -CommandName Write-Warning -Times 0 -Exactly
+    }
+
     It "Skips the providers without an API" {
         Mock -CommandName Get-JavaEntry -MockWith { New-TestEntry -Name "fixed" -Path (Join-Path -Path "Fixed" -ChildPath "jdk-21.0.9") }
         Update-Java 6>$null
