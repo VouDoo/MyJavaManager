@@ -7,10 +7,10 @@
 MyJavaManager is a PowerShell module to install, track and switch between Java versions on Windows.
 
 - **Download Java** from [Adoptium](https://adoptium.net/) (Eclipse Temurin JDK) or [Azul Zulu](https://www.azul.com/downloads/), for the architecture of your system (x64 or ARM64)
-- **Keep track** of your Java versions in an inventory (JSON file), including the ones you installed yourself
+- **Keep track** of your Java versions in an inventory (JSON file), and **find** the ones already installed on your computer
 - **Switch between Java versions** in one command: `JAVA_HOME` and `Path` are updated, in the current console too
 - **Update** your Java versions in one command
-- **Use the right Java in each project**: the console switches when you enter a directory with a `.myjavarc` file
+- **Use the right Java in each project**: the console switches when you enter a directory with a `.myjavarc` or `.java-version` file
 - **Remove** a Java version, and optionally its directory, safely
 
 Administrator rights are not needed, except to change Java for all the users.
@@ -87,6 +87,7 @@ It supports the following PowerShell versions:
 - PowerShell 7, on Windows
 
 It does not work on computers where the company restricts PowerShell to the [Constrained Language Mode](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_language_modes), nor with the `AllSigned` execution policy, because it is not signed.
+It has not been tested behind a proxy that asks for a password, nor on Windows versions older than Windows 10.
 
 Get the latest version of PowerShell from [the official PowerShell repository](https://github.com/PowerShell/PowerShell/releases).
 
@@ -201,7 +202,7 @@ Install-Java -Version 21
 ```
 
 - Without `-Version`, a menu lets you pick the version (LTS versions are marked, e.g. `21 (LTS)`).
-  When the console cannot show a menu (in a script without a console, with `-NonInteractive`, or in PowerShell ISE), the latest LTS (Long-Term Support) version is downloaded.
+  When the console cannot show a menu (in a script without a console, with `-NonInteractive`, when the output goes to a file, or in PowerShell ISE), the latest LTS (Long-Term Support) version is downloaded.
 - If the latest update is already installed, nothing is downloaded.
 - The package is installed in `~\.myjavamanager\packages`, and an entry is added to the inventory.
   With a provider other than `Adoptium`, the provider name is added to both: `~\.myjavamanager\packages\Zulu`, and an entry like `Zulu-jdk-21.0.5.0`.
@@ -230,7 +231,8 @@ Add-JavaEntry -Path "C:\Program Files\Java\jdk-17" -CustomName MyJava17
 
 The entry is named after the Java version (e.g. `jdk-17.0.1.0`), unless you give a custom name.
 
-To find the JDKs installed on your computer that are not in the inventory, use `Find-Java`. It only lists them, then you can add them:
+To find the JDKs installed on your computer that are not in the inventory, use `Find-Java`. It searches `C:\Program Files`, the programs of your user, `~\.jdks` (IntelliJ IDEA) and `JAVA_HOME`.
+It only lists them, then you can add them:
 
 ```powershell
 Find-Java                    # List them
