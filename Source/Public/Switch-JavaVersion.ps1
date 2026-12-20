@@ -58,6 +58,10 @@ function Switch-JavaVersion {
             Position = 0,
             HelpMessage = "Name of the Java entry from the inventory file to use"
         )]
+        [ArgumentCompleter({
+                # Completers may run outside the module scope: call the private function inside the module
+                & (Get-Module -Name MyJavaManager | Select-Object -First 1) { Get-JavaEntryCompletion -WordToComplete $args[0] } $args[2]
+            })]
         [string] $Name,
 
         [Parameter(

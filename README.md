@@ -244,7 +244,7 @@ Switch-JavaVersion -Name MyJava17     # Use a Java version of the inventory
 Switch-JavaVersion -Path "C:\path\to\java_home_directory"   # Use any Java home directory
 ```
 
-It sets the `JAVA_HOME` environment variable and adds `%JAVA_HOME%\bin` to the `Path`.
+It sets the `JAVA_HOME` environment variable and puts `%JAVA_HOME%\bin` first in the `Path`.
 The current console is updated too, so you can use the new version right away.
 
 The `-Target` parameter defines where the change is saved:
@@ -254,6 +254,8 @@ The `-Target` parameter defines where the change is saved:
 | `User`    | For your user: the current console and new ones. **(Default)** |
 | `Machine` | For all users: the current console and new ones. Requires administrator rights. |
 | `Process` | For the current console only. |
+
+Windows reads the `Path` of the machine before the one of your user. If the machine `Path` has another Java (Oracle's installer may add one), new consoles keep using it with `-Target User`: the command warns you and tells you what to do.
 
 ### Remove a Java version
 
