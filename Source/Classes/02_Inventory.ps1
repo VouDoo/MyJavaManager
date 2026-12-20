@@ -68,7 +68,7 @@ class Inventory {
         Lock before reading the file, then change and save it: otherwise the changes of another console would be lost.
         #>
 
-        New-Item -Path (Split-Path -Path $this.Path -Parent) -ItemType Directory -Force -Confirm:$false -ErrorAction Stop | Out-Null
+        New-Item -Path (Split-Path -Path $this.Path -Parent) -ItemType Directory -Force -Confirm:$false -WhatIf:$false -ErrorAction Stop | Out-Null
         $Deadline = [datetime]::UtcNow.AddSeconds(10)
         while (-not $this.LockFile) {
             try {
