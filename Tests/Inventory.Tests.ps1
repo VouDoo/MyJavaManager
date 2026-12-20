@@ -30,8 +30,8 @@ Describe "Inventory" {
 
     Context "Default values" {
 
-        It "Uses inventory.json in .java_packages by default" {
-            [Inventory]::new().Path | Should -Be (Join-Path -Path $HOME -ChildPath ".java_packages\inventory.json")
+        It "Uses inventory.json in .myjavamanager by default" {
+            [Inventory]::new().Path | Should -Be (Join-Path -Path $HOME -ChildPath ".myjavamanager\inventory.json")
         }
 
         It "Has no Java entries" {

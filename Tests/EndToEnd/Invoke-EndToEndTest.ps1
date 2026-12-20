@@ -42,8 +42,10 @@ if (-not $Force -and $env:GITHUB_ACTIONS -ne "true") {
 
 Import-Module -Name $ModulePath -Force
 
-$PackagesDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"
-$InventoryFile = Join-Path -Path $PackagesDirectory -ChildPath "inventory.json"
+$DataDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager"
+$PackagesDirectory = Join-Path -Path $DataDirectory -ChildPath "packages"
+$OldPackagesDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"  # Before 0.10.0
+$InventoryFile = Join-Path -Path $DataDirectory -ChildPath "inventory.json"
 $Failures = 0
 
 #region Helpers
@@ -127,7 +129,7 @@ else {
     Install-Java -Version 21
     $Jdk21 = @(Get-InventoryEntry) | Where-Object -FilterScript { (Split-Path -Path $_.Path -Leaf) -like "jdk-21*" }
     Assert-True ($null -ne $Jdk21) "Java 21 entry added to the inventory"
-    Assert-True ($Jdk21.Path -like "$PackagesDirectory\*") "Java 21 installed in .java_packages ($($Jdk21.Path))"
+    Assert-True ($Jdk21.Path -like "$PackagesDirectory\*") "Java 21 installed in .myjavamanager\packages ($($Jdk21.Path))"
     Assert-True (Test-Path -Path (Join-Path -Path $Jdk21.Path -ChildPath "bin\java.exe")) "Java 21 has bin\java.exe"
     $Release = Get-Content -Path (Join-Path -Path $Jdk21.Path -ChildPath "release") -Raw
     Assert-True ($Release -notmatch 'OS_ARCH="aarch64"') "Downloaded JDK is an x64 build"
@@ -256,7 +258,7 @@ else {
 
     Write-Step "Providers"
     # User providers: the examples of the README
-    $UserProviders = Join-Path -Path $PackagesDirectory -ChildPath "providers"
+    $UserProviders = Join-Path -Path $DataDirectory -ChildPath "providers"
     New-Item -Path $UserProviders -ItemType Directory -Force | Out-Null
     $Readme = Get-Content -Path (Join-Path -Path $PSScriptRoot -ChildPath "..\..\README.md") -Raw
     foreach ($Example in [regex]::Matches($Readme, '<code>(\w+\.json)</code>[^`]+```json([^`]+)```')) {
@@ -314,10 +316,11 @@ else {
     Assert-True ($Warnings -like "*$($Jdk17.Path)*JAVA_HOME of your user*") "Warning names the JAVA_HOME of the user ($Warnings)"
 
     Write-Step "Update-Java -RemoveOld"
-    # Make the latest update look like an old one: same Java, in another directory
-    $OldPath = Join-Path -Path $PackagesDirectory -ChildPath "jdk-old"
+    # Make the latest update look like an old one, installed before 0.10.0: same Java, in another directory
+    $OldPath = Join-Path -Path $OldPackagesDirectory -ChildPath "jdk-old"
     Remove-JavaEntry -Name "lts-again"
-    Rename-Item -Path $JdkLts.Path -NewName "jdk-old"
+    New-Item -Path $OldPackagesDirectory -ItemType Directory -Force | Out-Null
+    Move-Item -Path $JdkLts.Path -Destination $OldPath
     Add-JavaEntry -Path $OldPath -CustomName "old"
     [System.Environment]::SetEnvironmentVariable("JAVA_HOME", $null, "Machine")
     Switch-JavaVersion -Name "old"
@@ -327,6 +330,12 @@ else {
     Assert-True (-not (Test-Path -Path $OldPath)) "Directory of the old update removed"
     Assert-True (-not (@(Get-InventoryEntry) | Where-Object -Property Name -EQ "old")) "Entry of the old update removed"
     Assert-True (@(Get-InventoryEntry | Where-Object -Property Name -Like "*-jdk-17*").Count -eq 3) "Java 17 of the other providers kept"
+
+    Write-Step "Package installed before 0.10.0"
+    Move-Item -Path $JdkLts.Path -Destination $OldPackagesDirectory
+    Assert-Throw { Install-Java -Version $Lts } "*already exists*" "Package of .java_packages not downloaded again"
+    Move-Item -Path (Join-Path -Path $OldPackagesDirectory -ChildPath (Split-Path -Path $JdkLts.Path -Leaf)) -Destination $JdkLts.Path
+    Assert-True (-not (Test-Path -Path "$DataDirectory\temp")) "No temporary directory left"
 
     Write-Step "Java home directory with brackets in its name"
     $BracketsPath = Join-Path -Path $env:TEMP -ChildPath "jdk[1]"
@@ -340,16 +349,22 @@ else {
     Assert-True (@(Get-InventoryEntry).Count -eq 1) "The three entries of Java 17 removed, the other one kept"
     Assert-True (-not (Get-ChildItem -Path "$PackagesDirectory\Zulu", "$PackagesDirectory\Corretto", "$PackagesDirectory\Microsoft")) "Their directories removed"
 
-    Write-Step "Inventory file of the versions before 0.9.0"
-    $OldInventoryFile = Join-Path -Path $HOME -ChildPath "MyJavaManager.json"
+    Write-Step "Files of the previous versions"
     $Name = (Get-JavaEntry).Name
-    Move-Item -Path $InventoryFile -Destination $OldInventoryFile
-    Import-Module -Name (Get-Module -Name MyJavaManager).Path -Force
-    Assert-True ((Get-JavaEntry).Name -eq $Name) "Java entry kept after the move"
-    Assert-True (-not (Test-Path -Path $OldInventoryFile)) "Old inventory file moved"
-    Set-Content -Path $OldInventoryFile -Value "[]"
-    Import-Module -Name (Get-Module -Name MyJavaManager).Path -Force
-    Assert-True ((Get-JavaEntry).Name -eq $Name) "Current inventory file never replaced by an old one"
+    $ModuleFile = (Get-Module -Name MyJavaManager).Path
+    foreach ($OldInventoryFile in "$HOME\MyJavaManager.json", "$OldPackagesDirectory\inventory.json") {
+        Move-Item -Path $InventoryFile -Destination $OldInventoryFile
+        Import-Module -Name $ModuleFile -Force
+        Assert-True ((Get-JavaEntry).Name -eq $Name) "Java entry kept after the move of $OldInventoryFile"
+        Assert-True (-not (Test-Path -Path $OldInventoryFile)) "$OldInventoryFile moved"
+        Set-Content -Path $OldInventoryFile -Value "[]"
+        Import-Module -Name $ModuleFile -Force
+        Assert-True ((Get-JavaEntry).Name -eq $Name) "Current inventory file never replaced by $OldInventoryFile"
+        Remove-Item -Path $OldInventoryFile
+    }
+    Move-Item -Path $UserProviders -Destination $OldPackagesDirectory
+    Import-Module -Name $ModuleFile -Force
+    Assert-True (Test-Path -Path (Join-Path -Path $UserProviders -ChildPath "Microsoft.json")) "User providers moved"
 }
 
 Write-Host ""

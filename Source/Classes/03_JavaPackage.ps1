@@ -120,22 +120,23 @@ class JavaPackage {
         return $this.Name -replace "\.zip$"
     }
 
-    [System.IO.FileSystemInfo] Download([string] $DestinationDirectory) {
+    [System.IO.FileSystemInfo] Download([string] $DestinationDirectory, [string] $TempDirectory) {
 
         <#
         .Description
         Download and expand a Java package (ZIP archive with a single top-level directory) to a destination directory.
+        The temporary directory must be on the same drive: Windows PowerShell 5.1 cannot move a directory to another one.
         #>
 
-        # Not in $env:TEMP: Windows PowerShell 5.1 cannot move a directory to another drive
-        $TempDirectory = Join-Path -Path $DestinationDirectory -ChildPath ".download_$(New-Guid)"
-        $DownloadDestinationArchive = Join-Path -Path $TempDirectory -ChildPath "package.zip"
-        $ExpandDirectory = Join-Path -Path $TempDirectory -ChildPath "expanded"
+        # One directory for each download: several ones can run at the same time
+        $DownloadDirectory = Join-Path -Path $TempDirectory -ChildPath (New-Guid)
+        $DownloadDestinationArchive = Join-Path -Path $DownloadDirectory -ChildPath "package.zip"
+        $ExpandDirectory = Join-Path -Path $DownloadDirectory -ChildPath "expanded"
 
         try {
             # Create temporary directory
-            New-Item -Path $TempDirectory -ItemType Directory | Out-Null
-            Write-Debug -Message "Temporary directory created `"$TempDirectory`"."
+            New-Item -Path $DownloadDirectory -ItemType Directory | Out-Null
+            Write-Debug -Message "Temporary directory created `"$DownloadDirectory`"."
 
             # Fail before the download when possible
             if (Test-Path -Path (Join-Path -Path $DestinationDirectory -ChildPath $this.GetDirectoryName())) {
@@ -185,14 +186,15 @@ class JavaPackage {
         finally {
             try {
                 # It does not exist when its creation failed
-                if (Test-Path -LiteralPath $TempDirectory) {
-                    Remove-Item -LiteralPath $TempDirectory -Recurse -Force -ErrorAction Stop
-                    Write-Debug -Message "Temporary directory removed `"$TempDirectory`"."
+                if (Test-Path -LiteralPath $DownloadDirectory) {
+                    Remove-Item -LiteralPath $DownloadDirectory -Recurse -Force -ErrorAction Stop
+                    Write-Debug -Message "Temporary directory removed `"$DownloadDirectory`"."
+                    if (-not (Get-ChildItem -LiteralPath $TempDirectory -Force)) { Remove-Item -LiteralPath $TempDirectory -ErrorAction Stop }
                 }
             }
             catch {
                 # Java may be installed anyway: do not fail, so that it is added to the inventory
-                Write-Warning -Message ("Remove the temporary directory `"$TempDirectory`" manually. " + $_.Exception.Message)
+                Write-Warning -Message ("Remove the temporary directory `"$DownloadDirectory`" manually. " + $_.Exception.Message)
             }
         }
 

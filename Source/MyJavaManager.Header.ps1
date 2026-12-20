@@ -13,15 +13,23 @@ if ($PSVersionTable.PSEdition -eq "Core" -and -not $IsWindows) {
 # Show the messages of the commands by default. Set here and not in the commands, so that -InformationAction works.
 $InformationPreference = "Continue"
 
-# Move the inventory file of the versions before 0.9.0 to its current location
-$OldInventoryFile = Join-Path -Path $HOME -ChildPath "MyJavaManager.json"
-$InventoryFile = Join-Path -Path $HOME -ChildPath ".java_packages\inventory.json"
-if ((Test-Path -LiteralPath $OldInventoryFile) -and -not (Test-Path -LiteralPath $InventoryFile)) {
-    try {
-        New-Item -Path (Split-Path -Path $InventoryFile -Parent) -ItemType Directory -Force -ErrorAction Stop | Out-Null
-        Move-Item -LiteralPath $OldInventoryFile -Destination $InventoryFile -ErrorAction Stop
-    }
-    catch {
-        Write-Warning -Message "Cannot move the inventory file `"$OldInventoryFile`" to `"$InventoryFile`": $($_.Exception.Message)"
+# Move the files of the previous versions to their current location.
+# The packages stay in .java_packages: JAVA_HOME and other programs may use their paths.
+$DataDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager"
+foreach ($Move in @(
+        @{ From = ".java_packages\inventory.json"; To = "inventory.json" }  # 0.9
+        @{ From = "MyJavaManager.json"; To = "inventory.json" }  # Before 0.9.0
+        @{ From = ".java_packages\providers"; To = "providers" }  # Before 0.10.0
+    )) {
+    $OldPath = Join-Path -Path $HOME -ChildPath $Move.From
+    $NewPath = Join-Path -Path $DataDirectory -ChildPath $Move.To
+    if ((Test-Path -LiteralPath $OldPath) -and -not (Test-Path -LiteralPath $NewPath)) {
+        try {
+            New-Item -Path $DataDirectory -ItemType Directory -Force -ErrorAction Stop | Out-Null
+            Move-Item -LiteralPath $OldPath -Destination $NewPath -ErrorAction Stop
+        }
+        catch {
+            Write-Warning -Message "Cannot move `"$OldPath`" to `"$NewPath`": $($_.Exception.Message)"
+        }
     }
 }

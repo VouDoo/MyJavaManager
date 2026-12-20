@@ -29,21 +29,21 @@ Install-Java
 
 If in interactive PowerShell session, select a version of Java using menu.
 Else, pick the latest LTS (Long-Term Support) version of Java.
-Download and install the Java package in the .java_packages folder.
+Download and install the Java package in ~\.myjavamanager\packages.
 
 ### EXAMPLE 2
 ```
 Install-Java -Version 11
 ```
 
-Download and install Java 11 in the .java_packages folder.
+Download and install Java 11 in ~\.myjavamanager\packages.
 
 ### EXAMPLE 3
 ```
 Install-Java -Version 21 -Provider Adoptium
 ```
 
-Download and install Java 21 from Adoptium in the .java_packages folder.
+Download and install Java 21 from Adoptium in ~\.myjavamanager\packages.
 
 ## PARAMETERS
 
@@ -63,7 +63,7 @@ Accept wildcard characters: False
 ```
 
 ### -Provider
-Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.java_packages\providers (a file named after a built-in provider replaces it).
+Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.myjavamanager\providers (a file named after a built-in provider replaces it).
 
 ```yaml
 Type: String

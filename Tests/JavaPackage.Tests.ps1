@@ -30,15 +30,23 @@ Describe "JavaPackage.Download" {
     BeforeEach {
         $Destination = Join-Path -Path $TestDrive -ChildPath "packages_$(New-Guid)"
         New-Item -Path $Destination -ItemType Directory | Out-Null
+        $Temp = Join-Path -Path $TestDrive -ChildPath "temp"
     }
 
     It "Installs the top-level directory of the archive, whatever its name" {
         $Package = New-TestPackage -RootDirectories "jdk-any-name"
-        $Item = $Package.Download($Destination)
+        $Item = $Package.Download($Destination, $Temp)
         $Item.Name | Should -Be "jdk-any-name"
         Join-Path -Path $Destination -ChildPath "jdk-any-name\bin\java.exe" | Should -Exist
-        # The temporary directory is removed
-        Get-ChildItem -Path $Destination -Force | Should -HaveCount 1
+        $Temp | Should -Not -Exist
+    }
+
+    It "Keeps the temporary files of another download" {
+        $Other = New-Item -Path (Join-Path -Path $Temp -ChildPath "other") -ItemType Directory
+        $Package = New-TestPackage -RootDirectories "jdk-any-name"
+        $Package.Download($Destination, $Temp)
+        (Get-ChildItem -Path $Temp).Name | Should -Be "other"
+        Remove-Item -Path $Other, $Temp
     }
 
     It "Does not ask to remove a temporary directory that could not be created" {
@@ -46,30 +54,30 @@ Describe "JavaPackage.Download" {
         $File = Join-Path -Path $TestDrive -ChildPath "file"
         Set-Content -Path $File -Value ""
         $Package = New-TestPackage -RootDirectories "jdk-any-name"
-        { $ErrorActionPreference = "Stop"; $Package.Download($File) } | Should -Throw "Cannot download Java package*"
+        { $ErrorActionPreference = "Stop"; $Package.Download($Destination, $File) } | Should -Throw "Cannot download Java package*"
         Should -Invoke -CommandName Write-Warning -Times 0 -Exactly
     }
 
     It "Fails when the checksum does not match" {
         $Package = New-TestPackage -RootDirectories "jdk" -Checksum ("0" * 64)
-        { $Package.Download($Destination) } | Should -Throw "*checksum does not match*"
+        { $Package.Download($Destination, $Temp) } | Should -Throw "*checksum does not match*"
     }
 
     It "Fails before the download when the package is already installed" {
         New-Item -Path (Join-Path -Path $Destination -ChildPath "jdk") -ItemType Directory | Out-Null
         $Package = [JavaPackage]::new("jdk.zip", "file:///missing.zip", "0" * 64)
-        { $Package.Download($Destination) } | Should -Throw "*already exists*"
+        { $Package.Download($Destination, $Temp) } | Should -Throw "*already exists*"
     }
 
     It "Fails when the archive has more than one top-level directory" {
         $Package = New-TestPackage -RootDirectories "jdk-a", "jdk-b"
-        { $Package.Download($Destination) } | Should -Throw "*single top-level directory*"
+        { $Package.Download($Destination, $Temp) } | Should -Throw "*single top-level directory*"
     }
 
     It "Installs nothing when the archive is not a Java home directory" {
         # The Java home is one level too deep
         $Package = New-TestPackage -RootDirectories "outer\jdk"
-        { $Package.Download($Destination) } | Should -Throw "*not a Java home directory*"
+        { $Package.Download($Destination, $Temp) } | Should -Throw "*not a Java home directory*"
         Get-ChildItem -Path $Destination -Force | Should -BeNullOrEmpty
     }
 }

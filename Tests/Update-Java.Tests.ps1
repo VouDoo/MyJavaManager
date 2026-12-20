@@ -13,7 +13,8 @@ BeforeAll {
         . (Join-Path -Path $SourceDirectory -ChildPath "Public/$Function.ps1")
     }
 
-    $Packages = Join-Path -Path $HOME -ChildPath ".java_packages"
+    $Packages = Join-Path -Path $HOME -ChildPath ".myjavamanager\packages"
+    $OldPackages = Join-Path -Path $HOME -ChildPath ".java_packages"
     function New-TestEntry([string] $Name, [string] $Path) {
         [pscustomobject]@{ Name = $Name; Path = Join-Path -Path $Packages -ChildPath $Path }
     }
@@ -78,6 +79,22 @@ Describe "Update-Java" {
         Should -Invoke -CommandName Install-Java -Times 0 -Exactly
         Should -Invoke -CommandName Remove-JavaEntry -Times 0 -Exactly
         Should -Invoke -CommandName Write-Warning -Times 1 -Exactly
+    }
+
+    It "Updates the packages of the versions before 0.10.0, to the current directory" {
+        Mock -CommandName Get-JavaEntry -MockWith { [pscustomobject]@{ Name = "old"; Path = Join-Path -Path $OldPackages -ChildPath "jdk-21.0.9" } }
+        $env:JAVA_HOME = (Get-JavaEntry).Path
+        Update-Java -RemoveOld 6>$null
+        Should -Invoke -CommandName Install-Java -Times 1 -Exactly -ParameterFilter { $Provider -eq "Adoptium" }
+        Should -Invoke -CommandName Switch-JavaVersion -Times 1 -Exactly -ParameterFilter { $Path -eq (Join-Path -Path $Packages -ChildPath "jdk-21.0.13") }
+        Should -Invoke -CommandName Remove-JavaEntry -Times 1 -Exactly -ParameterFilter { $Name -eq "old" }
+    }
+
+    It "Does not install again the latest update of the versions before 0.10.0" {
+        Mock -CommandName Get-JavaEntry -MockWith { [pscustomobject]@{ Name = "latest"; Path = Join-Path -Path $OldPackages -ChildPath "jdk-21.0.13" } }
+        Update-Java -RemoveOld 6>$null
+        Should -Invoke -CommandName Install-Java -Times 0 -Exactly
+        Should -Invoke -CommandName Remove-JavaEntry -Times 0 -Exactly
     }
 
     It "Removes nothing when the installation fails" {

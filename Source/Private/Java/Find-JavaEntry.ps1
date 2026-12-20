@@ -23,7 +23,7 @@ function Find-JavaEntry {
 
     Name          Path
     ----          ----
-    jdk-21.0.13.1 C:\Users\me\.java_packages\jdk-21.0.13.1+2
+    jdk-21.0.13.1 C:\Users\me\.myjavamanager\packages\jdk-21.0.13.1+2
 
     Find the entry with the latest update of Java 21.
 
