@@ -110,6 +110,18 @@ class JavaPackage {
         }
     }
 
+    static [void] AssertNotInstalled([string] $Path) {
+
+        <#
+        .Description
+        Refuse to install a package in a directory that already exists, e.g. kept by Remove-JavaEntry.
+        #>
+
+        if (Test-Path -LiteralPath $Path) {
+            throw "Directory `"$Path`" already exists. If it is not in the inventory, add it with Add-JavaEntry -Path `"$Path`", or delete it to install the package again."
+        }
+    }
+
     [string] GetDirectoryName() {
 
         <#
@@ -139,9 +151,7 @@ class JavaPackage {
             Write-Debug -Message "Temporary directory created `"$DownloadDirectory`"."
 
             # Fail before the download when possible
-            if (Test-Path -Path (Join-Path -Path $DestinationDirectory -ChildPath $this.GetDirectoryName())) {
-                throw "Package `"{0}`" already exists in destination directory `"{1}`"." -f $this.Name, $DestinationDirectory
-            }
+            [JavaPackage]::AssertNotInstalled((Join-Path -Path $DestinationDirectory -ChildPath $this.GetDirectoryName()))
 
             # Download archive
             [JavaPackage]::DownloadFile($this.Uri, $DownloadDestinationArchive)
@@ -174,9 +184,7 @@ class JavaPackage {
 
             # Move to destination directory
             $DestinationPath = Join-Path -Path $DestinationDirectory -ChildPath $ExpandedItems[0].Name
-            if (Test-Path -Path $DestinationPath) {
-                throw "Package `"{0}`" already exists in destination directory `"{1}`"." -f $ExpandedItems[0].Name, $DestinationDirectory
-            }
+            [JavaPackage]::AssertNotInstalled($DestinationPath)
             $Item = Move-Item -LiteralPath $SourcePath -Destination $DestinationPath -PassThru
             Write-Debug -Message "Java package `"$SourcePath`" moved to `"$DestinationPath`"."
         }

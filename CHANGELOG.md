@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `Install-Java` tells what to do when the directory of the package already exists, e.g. after `Remove-JavaEntry` without `-RemoveDirectory`
+
 ## [0.11.0] - 2026-12-20
 
 ### Changed
