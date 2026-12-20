@@ -114,7 +114,7 @@ if ($Arm64Only) {
     }
 
     Write-Step "Download Java 21 on ARM64"
-    Invoke-DownloadJavaPackage -Version 21
+    Install-Java -Version 21
     $Jdk21 = @(Get-InventoryEntry)[0]
     $Release = Get-Content -Path (Join-Path -Path $Jdk21.Path -ChildPath "release") -Raw
     Assert-True ($Release -match 'OS_ARCH="aarch64"') "Downloaded JDK is an ARM64 build"
@@ -124,7 +124,7 @@ if ($Arm64Only) {
 }
 else {
     Write-Step "Download Java 21"
-    Invoke-DownloadJavaPackage -Version 21
+    Install-Java -Version 21
     $Jdk21 = @(Get-InventoryEntry) | Where-Object -FilterScript { (Split-Path -Path $_.Path -Leaf) -like "jdk-21*" }
     Assert-True ($null -ne $Jdk21) "Java 21 entry added to the inventory"
     Assert-True ($Jdk21.Path -like "$PackagesDirectory\*") "Java 21 installed in .java_packages ($($Jdk21.Path))"
@@ -136,10 +136,10 @@ else {
     $Lts = (Invoke-RestMethod -Uri "https://api.adoptium.net/v3/info/available_releases").most_recent_lts
     if ([Environment]::UserInteractive) {
         Write-Host "Session is interactive (no default without the menu): downloading Java $Lts explicitly."
-        Invoke-DownloadJavaPackage -Version $Lts
+        Install-Java -Version $Lts
     }
     else {
-        Invoke-DownloadJavaPackage
+        Install-Java
     }
     $JdkLts = @(Get-InventoryEntry) | Where-Object -FilterScript { (Split-Path -Path $_.Path -Leaf) -like "jdk-$Lts*" }
     Assert-True ($null -ne $JdkLts) "Latest LTS (Java $Lts) downloaded by default"
@@ -187,6 +187,7 @@ else {
     Assert-True ((Get-RegistryPathEntry -Target User) -contains "C:\only-user-entry") "Single entry of the User Path kept"
     Assert-True ($env:JAVA_HOME -eq $Jdk21.Path) "Session JAVA_HOME set"
     Assert-True ($Entries[0] -eq "$($Jdk21.Path)\bin") "Java 21 bin first in the session Path"
+    Assert-True ((Get-JavaEntry | Where-Object -Property InUse | Select-Object -ExpandProperty Path -Unique) -eq $Jdk21.Path) "Get-JavaEntry shows Java 21 in use"
     Assert-True ($Entries -contains "C:\session-only-entry") "Session-only Path entry kept"
     Assert-True ((Get-Command -Name java).Source -eq "$($Jdk21.Path)\bin\java.exe") "java resolves to Java 21"
     Assert-True ((Get-JavaVersionOutput) -match 'version "21') "java -version runs Java 21"
@@ -242,10 +243,10 @@ else {
     foreach ($Example in [regex]::Matches($Readme, '<code>(\w+\.json)</code>[^`]+```json([^`]+)```')) {
         Set-Content -Path (Join-Path -Path $UserProviders -ChildPath $Example.Groups[1].Value) -Value $Example.Groups[2].Value
     }
-    $CompletionLine = "Invoke-DownloadJavaPackage -Provider "
+    $CompletionLine = "Install-Java -Provider "
     $Completions = (TabExpansion2 -inputScript $CompletionLine -cursorColumn $CompletionLine.Length).CompletionMatches.CompletionText -join ", "
     Assert-True ($Completions -eq "Adoptium, Corretto, Microsoft, Zulu") "-Provider completes the built-in and user providers ($Completions)"
-    Assert-Throw { Invoke-DownloadJavaPackage -Version 21 -Provider "DoesNotExist" } "*provider `"DoesNotExist`" not found*" "Unknown provider refused"
+    Assert-Throw { Install-Java -Version 21 -Provider "DoesNotExist" } "*provider `"DoesNotExist`" not found*" "Unknown provider refused"
 
     # Vendor written in the "release" file of the JDK of each provider
     $Implementors = [ordered] @{
@@ -255,7 +256,7 @@ else {
     }
     foreach ($ProviderName in $Implementors.Keys) {
         Write-Step "Download Java 17 from $ProviderName"
-        Invoke-DownloadJavaPackage -Version 17 -Provider $ProviderName
+        Install-Java -Version 17 -Provider $ProviderName
         $Jdk17 = @(Get-InventoryEntry) | Where-Object -Property Name -Like "$ProviderName-jdk-17*"
         Assert-True ($null -ne $Jdk17) "Java 17 entry named after the provider ($($Jdk17.Name))"
         Assert-True ($Jdk17.Path -like "$PackagesDirectory\$ProviderName\*") "Java 17 installed in the directory of the provider ($($Jdk17.Path))"
@@ -264,11 +265,45 @@ else {
         Assert-True ($Release -match "IMPLEMENTOR=`"$([regex]::Escape($Implementors[$ProviderName]))`"") "Downloaded JDK is built by $($Implementors[$ProviderName])"
     }
 
+    Write-Step "Automatic switch in a project"
+    $Project = Join-Path -Path $env:TEMP -ChildPath "myjava_project"
+    New-Item -Path (Join-Path -Path $Project -ChildPath "src") -ItemType Directory -Force | Out-Null
+    Set-Content -Path (Join-Path -Path $Project -ChildPath ".myjavarc") -Value 17
+    $JavaHomeBefore = $env:JAVA_HOME
+    function global:prompt { $script:LastStatus = $?; "PS> " }
+    Enable-JavaAutoSwitch
+    Push-Location -Path (Join-Path -Path $Project -ChildPath "src")
+    Assert-True ((prompt) -eq "PS> ") "Original prompt kept"
+    Assert-True ((Get-JavaVersionOutput) -match 'version "17') "java -version runs Java 17 in the project"
+    Pop-Location
+    Get-Item -Path "missing" -ErrorAction SilentlyContinue
+    prompt | Out-Null
+    Assert-True (-not $script:LastStatus) "Original prompt gets the status of the last command"
+    Assert-True ($env:JAVA_HOME -eq $JavaHomeBefore) "Previous JAVA_HOME back outside the project"
+
+    Write-Step "Command name before 0.7.0"
+    Assert-True ((Get-Alias -Name Invoke-DownloadJavaPackage).Definition -eq "Install-Java") "Invoke-DownloadJavaPackage is an alias of Install-Java"
+
     Write-Step "Warning when the Java of the Machine Path is used before the one of the User Path"
     $Warnings = Switch-JavaVersion -Name "lts-again" 3>&1 6>$null | Out-String -Width 1000
     Assert-True (-not $Warnings) "No warning for the Java of the Machine Path itself ($Warnings)"
     $Warnings = Switch-JavaVersion -Name $Jdk17.Name 3>&1 6>$null | Out-String -Width 1000
     Assert-True ($Warnings -like "*$($JdkLts.Path)\bin*machine Path*") "Warning names the Java of the Machine Path ($Warnings)"
+
+    Write-Step "Update-Java -RemoveOld"
+    # Make the latest update look like an old one: same Java, in another directory
+    $OldPath = Join-Path -Path $PackagesDirectory -ChildPath "jdk-old"
+    Remove-JavaEntry -Name "lts-again"
+    Rename-Item -Path $JdkLts.Path -NewName "jdk-old"
+    Add-JavaEntry -Path $OldPath -CustomName "old"
+    [System.Environment]::SetEnvironmentVariable("JAVA_HOME", $null, "Machine")
+    Switch-JavaVersion -Name "old"
+    Update-Java -RemoveOld
+    Assert-True (Test-Path -Path (Join-Path -Path $JdkLts.Path -ChildPath "bin\java.exe")) "Latest update of Java $Lts installed"
+    Assert-True ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", "User") -eq $JdkLts.Path) "User JAVA_HOME set to the latest update"
+    Assert-True (-not (Test-Path -Path $OldPath)) "Directory of the old update removed"
+    Assert-True (-not (@(Get-InventoryEntry) | Where-Object -Property Name -EQ "old")) "Entry of the old update removed"
+    Assert-True (@(Get-InventoryEntry | Where-Object -Property Name -Like "*-jdk-17*").Count -eq 3) "Java 17 of the other providers kept"
 }
 
 Write-Host ""

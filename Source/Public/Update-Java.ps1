@@ -1,0 +1,107 @@
+function Update-Java {
+
+    <#
+
+    .SYNOPSIS
+    Update the installed Java versions.
+
+    .DESCRIPTION
+    Install the latest update of each Java version of the inventory that was installed with Install-Java, from the same provider.
+    For example, Java 21.0.9 is updated to the latest Java 21, but never to Java 25.
+    If the previous update is the JAVA_HOME of the user or of the current console, the new one replaces it. The JAVA_HOME of the machine is not changed.
+    Providers without an API (no "package.uri" in their JSON file) are skipped: their latest update is not known before the download.
+
+    .PARAMETER RemoveOld
+    Also remove the previous updates: their Java entries and their directories.
+
+    .INPUTS
+    None. You cannot pipe objects to Update-Java.
+
+    .OUTPUTS
+    System.Void. None.
+
+    .EXAMPLE
+    PS> Update-Java
+
+    Install the latest update of the installed Java versions, and keep the previous ones.
+
+    .EXAMPLE
+    PS> Update-Java -RemoveOld
+
+    Install the latest update of the installed Java versions, and remove the previous ones.
+
+    #>
+
+    [OutputType([void])]
+    [CmdletBinding(SupportsShouldProcess = $true)]
+    param (
+        [Parameter(
+            HelpMessage = "Also remove the previous updates"
+        )]
+        [switch] $RemoveOld
+    )
+
+    begin {
+        $InformationPreference = "Continue"
+        $ErrorActionPreference = "Stop"
+    }
+
+    process {
+        $PackagesDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"
+        $ProviderFiles = Get-JavaProviderFile
+
+        # Install-Java uses .java_packages for Adoptium, and .java_packages\<provider> for the others
+        $Installed = Get-JavaEntry | Where-Object -FilterScript { Test-JavaHomeDirectory -Path $_.Path } | ForEach-Object -Process {
+            $Directory = Split-Path -Path $_.Path -Parent
+            $Provider = if ($Directory -eq $PackagesDirectory) { "Adoptium" }
+            elseif ((Split-Path -Path $Directory -Parent) -eq $PackagesDirectory) { Split-Path -Path $Directory -Leaf }
+
+            if ($Provider -and $ProviderFiles.ContainsKey($Provider)) {
+                [pscustomobject]@{
+                    Name      = $_.Name
+                    Path      = $_.Path
+                    Directory = $Directory
+                    Provider  = $Provider
+                    Version   = ([version] ((Get-JavaVersion -Path $_.Path) -replace "^\w+-")).Major
+                }
+            }
+        }
+
+        foreach ($Group in $Installed | Group-Object -Property Provider, Version) {
+            $Provider = $Group.Group[0].Provider
+            $Version = $Group.Group[0].Version
+            try {
+                $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
+                if (-not $JavaProvider.Definition.package.uri) {
+                    Write-Warning -Message "Java $Version from $Provider is skipped: this provider does not tell its latest update. Use Install-Java to install it."
+                    continue
+                }
+
+                $Package = $JavaProvider.GetPackage($Version)
+                $Path = Join-Path -Path $Group.Group[0].Directory -ChildPath $Package.GetDirectoryName()
+                $OldEntries = @($Group.Group | Where-Object -Property Path -NE $Path)
+
+                if (Test-Path -Path $Path) {
+                    Write-Information -MessageData "Java $Version from $Provider is up to date."
+                }
+                elseif ($PSCmdlet.ShouldProcess("Java $Version from $Provider", "Update to '$($Package.Name)'")) {
+                    Install-Java -Version $Version -Provider $Provider
+                    if ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", [System.EnvironmentVariableTarget]::User) -in $OldEntries.Path) {
+                        Switch-JavaVersion -Path $Path -Target User
+                    }
+                    elseif ($env:JAVA_HOME -in $OldEntries.Path) {
+                        Switch-JavaVersion -Path $Path -Target Process
+                    }
+                }
+                else { continue }
+
+                if ($RemoveOld) {
+                    $OldEntries | ForEach-Object -Process { Remove-JavaEntry -Name $_.Name -RemoveDirectory }
+                }
+            }
+            catch {
+                Write-Warning -Message ("Cannot update Java $Version from ${Provider}: " + $_.Exception.Message)
+            }
+        }
+    }
+}

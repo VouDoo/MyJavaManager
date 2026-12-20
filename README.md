@@ -9,13 +9,15 @@ MyJavaManager is a PowerShell module to install, track and switch between Java v
 - **Download Java** from [Adoptium](https://adoptium.net/) (Eclipse Temurin JDK) or [Azul Zulu](https://www.azul.com/downloads/), for the architecture of your system (x64 or ARM64)
 - **Keep track** of your Java versions in an inventory (JSON file), including the ones you installed yourself
 - **Switch between Java versions** in one command: `JAVA_HOME` and `Path` are updated, in the current console too
+- **Update** your Java versions in one command
+- **Use the right Java in each project**: the console switches when you enter a directory with a `.myjavarc` file
 - **Remove** a Java version, and optionally its directory, safely
 
 ## Quick start
 
 ```powershell
 Install-Module -Name MyJavaManager       # Install the module from PowerShell Gallery
-Invoke-DownloadJavaPackage -Version 21   # Download Java 21 and add it to the inventory
+Install-Java -Version 21                 # Download Java 21 and add it to the inventory
 Get-JavaEntry                            # List the Java versions of the inventory
 Switch-JavaVersion                       # Pick the Java version to use from a menu
 java -version                            # Ready to use, right away
@@ -37,6 +39,8 @@ Table of contents:
     - [Add a provider](#add-a-provider)
     - [Add an existing Java installation](#add-an-existing-java-installation)
     - [Switch Java version](#switch-java-version)
+    - [Update Java](#update-java)
+    - [Switch automatically in each project](#switch-automatically-in-each-project)
     - [Remove a Java version](#remove-a-java-version)
     - [Commands](#commands)
     - [Get help](#get-help)
@@ -130,10 +134,10 @@ Your Java versions are stored in the inventory file `~\MyJavaManager.json`.
 
 ### Download Java
 
-To download and install a Java package, use `Invoke-DownloadJavaPackage`.
+To download and install a Java package, use `Install-Java` (`Invoke-DownloadJavaPackage` before 0.7.0, which still works).
 
 ```powershell
-Invoke-DownloadJavaPackage -Version 21
+Install-Java -Version 21
 ```
 
 - Without `-Version`, a menu lets you pick the version (LTS versions are marked, e.g. `21 (LTS)`).
@@ -257,6 +261,41 @@ The `-Target` parameter defines where the change is saved:
 
 Windows reads the `Path` of the machine before the one of your user. If the machine `Path` has another Java (Oracle's installer may add one), new consoles keep using it with `-Target User`: the command warns you and tells you what to do.
 
+### Update Java
+
+To install the latest update of the Java versions that you installed with `Install-Java`, use `Update-Java`.
+
+```powershell
+Update-Java              # Keep the previous updates
+Update-Java -RemoveOld   # Remove them
+```
+
+Each Java version is updated from the same provider, and stays on the same version: Java 21.0.9 is updated to the latest Java 21, never to Java 25.
+If the previous update was in use (`User` or `Process` target), the new one replaces it.
+
+Providers without an API (no `package.uri`, e.g. the Microsoft and Corretto examples) are skipped with a warning, because their latest update is not known before the download.
+
+### Switch automatically in each project
+
+Write the Java version of a project in a `.myjavarc` file, in its root directory:
+
+```powershell
+Set-Content -Path .myjavarc -Value 21
+```
+
+Then, add this line to your PowerShell profile (run `$PROFILE` to get its path), after the tools that customize the prompt (e.g. Oh My Posh):
+
+```powershell
+Enable-JavaAutoSwitch
+```
+
+The console switches to Java 21 when you enter the project or one of its subdirectories, and back to the previous Java version when you leave it.
+Only the current console is changed, as with `Switch-JavaVersion -Target Process`.
+
+- With a Java version (e.g. `21`), the latest update of this version in your inventory is used. You can also write the name of an entry (e.g. `Zulu-jdk-21.0.13.1`).
+- If no Java was in use before (no `JAVA_HOME`), the console keeps the Java of the project when you leave it.
+- If the version is not in your inventory, a warning tells you so: nothing is downloaded automatically.
+
 ### Remove a Java version
 
 To remove a Java version from the inventory, use `Remove-JavaEntry`.
@@ -273,10 +312,12 @@ If other entries use the same directory, only the entry is removed.
 
 | Command | Description |
 | :------ | :---------- |
-| `Invoke-DownloadJavaPackage` | Downloads and installs a Java package from a provider (Adoptium by default), and adds it to the inventory. |
+| `Install-Java` | Downloads and installs a Java package from a provider (Adoptium by default), and adds it to the inventory. |
 | `Add-JavaEntry` | Adds an existing Java installation to the inventory. |
-| `Get-JavaEntry` | Gets the Java versions of the inventory. |
+| `Get-JavaEntry` | Gets the Java versions of the inventory, and tells which one is in use. |
 | `Switch-JavaVersion` | Switches the Java version in use (`JAVA_HOME` and `Path`). |
+| `Update-Java` | Installs the latest update of the Java versions installed with `Install-Java`. |
+| `Enable-JavaAutoSwitch` | Switches the Java version automatically in the projects that have a `.myjavarc` file. |
 | `Remove-JavaEntry` | Removes a Java version from the inventory, and optionally its directory. |
 
 _Every command that changes something supports `-WhatIf` and `-Confirm`._

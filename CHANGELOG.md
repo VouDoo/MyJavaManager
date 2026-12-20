@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- `Update-Java` installs the latest update of the Java versions installed with `Install-Java`, and removes the previous ones with `-RemoveOld`
+- `Enable-JavaAutoSwitch` switches the Java version of the console when you enter a project, i.e. a directory with a `.myjavarc` file, and back when you leave it
+- `Get-JavaEntry` tells which Java entry is in use in the current console (`InUse` property)
+
+### Changed
+
+- `Invoke-DownloadJavaPackage` is renamed to `Install-Java`. The previous name still works, as an alias
+
 ## [0.6.0] - 2026-12-20
 
 ### Added
@@ -87,7 +99,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release of the module
 
-[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.3.0...v0.4.0
