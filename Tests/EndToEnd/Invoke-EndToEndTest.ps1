@@ -246,7 +246,8 @@ else {
     Remove-JavaEntry -Name $JdkLts.Name
     Assert-True (@(Get-InventoryEntry).Count -eq 0) "Inventory is empty"
     Assert-True ((Get-Content -Path $InventoryFile -Raw) -notmatch "null") "Inventory file has no null item"
-    Assert-Throw { Get-JavaEntry } "*no Java entry*" "Get-JavaEntry reports the empty inventory"
+    Assert-True (@(Get-JavaEntry).Count -eq 0) "Get-JavaEntry returns nothing when the inventory is empty"
+    Assert-Throw { Switch-JavaVersion -Name "any" } "*no Java entry*" "Switch-JavaVersion reports the empty inventory"
     Add-JavaEntry -Path $JdkLts.Path -CustomName "lts-again"
     Assert-True (@(Get-InventoryEntry).Count -eq 1) "A Java entry can be added again"
 

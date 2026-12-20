@@ -46,7 +46,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### None. You cannot pipe objects to Get-JavaEntry.
 ## OUTPUTS
 
-### System.Object. Array of Java entry objects.
+### System.Object. Array of Java entry objects, or nothing when the inventory is empty.
 ## NOTES
 
 ## RELATED LINKS

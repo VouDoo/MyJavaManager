@@ -25,4 +25,9 @@ Describe "Get-JavaEntryCompletion" {
     ) {
         Get-JavaEntryCompletion -WordToComplete $Word | Should -Be $Expected
     }
+
+    It "Returns nothing when the inventory is empty" {
+        Mock -CommandName Get-JavaEntry
+        @(Get-JavaEntryCompletion -WordToComplete "").Count | Should -Be 0
+    }
 }
