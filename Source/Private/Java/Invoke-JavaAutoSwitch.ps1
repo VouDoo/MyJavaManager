@@ -40,14 +40,16 @@ function Invoke-JavaAutoSwitch {
 
             if ($Version) {
                 $Entry = Find-JavaEntry -Version $Version
-                if (-not $Entry) {
-                    Write-Warning -Message "This project uses Java `"$Version`" (.myjavarc file), which is not in the inventory. Add it with Install-Java or Add-JavaEntry, then enter the directory again."
+                if ($Entry) {
+                    if (-not $script:AutoSwitchJavaHome) { $script:AutoSwitchJavaHome = $env:JAVA_HOME }
+                    Switch-JavaVersion -Path $Entry.Path -Target Process
                     return
                 }
-                if (-not $script:AutoSwitchJavaHome) { $script:AutoSwitchJavaHome = $env:JAVA_HOME }
-                Switch-JavaVersion -Path $Entry.Path -Target Process
+                Write-Warning -Message "This project uses Java `"$Version`" (.myjavarc file), which is not in the inventory. Add it with Install-Java or Add-JavaEntry, then enter the directory again."
             }
-            elseif ($script:AutoSwitchJavaHome) {
+
+            # Outside a project, or without the Java version of the project: do not keep the one of the previous project
+            if ($script:AutoSwitchJavaHome) {
                 $JavaHome = $script:AutoSwitchJavaHome
                 $script:AutoSwitchJavaHome = $null
                 Switch-JavaVersion -Path $JavaHome -Target Process

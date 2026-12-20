@@ -293,6 +293,7 @@ The console switches to Java 21 when you enter the project or one of its subdire
 Only the current console is changed, as with `Switch-JavaVersion -Target Process`.
 
 - With a Java version (e.g. `21`), the latest update of this version in your inventory is used. You can also write the name of an entry (e.g. `Zulu-jdk-21.0.13.1`).
+- If no Java was in use before (no `JAVA_HOME`), the console keeps the Java of the project when you leave it.
 - If the version is not in your inventory, a warning tells you so: nothing is downloaded automatically.
 
 ### Remove a Java version

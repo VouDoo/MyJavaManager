@@ -59,6 +59,14 @@ Describe "Invoke-JavaAutoSwitch" {
         $env:JAVA_HOME | Should -Be "previous"
     }
 
+    It "Does not keep the Java version of another project when the one of the project is not in the inventory" {
+        foreach ($Location in "java21", "../java99") {
+            Set-Location -Path $Location
+            Invoke-JavaAutoSwitch
+        }
+        $env:JAVA_HOME | Should -Be "previous"
+    }
+
     It "Does not break the prompt when the switch fails" {
         Mock -CommandName Switch-JavaVersion -MockWith { throw "failure" }
         Set-Location -Path "java21"
