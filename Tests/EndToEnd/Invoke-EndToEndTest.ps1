@@ -251,6 +251,19 @@ else {
     Add-JavaEntry -Path $JdkLts.Path -CustomName "lts-again"
     Assert-True (@(Get-InventoryEntry).Count -eq 1) "A Java entry can be added again"
 
+    Write-Step "Switch-JavaVersion in the Machine scope without the rights"
+    # Same error as without administrator rights: the registry key cannot be opened for writing
+    $MachineKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
+    $Acl = Get-Acl -Path $MachineKey
+    $Rule = New-Object -TypeName System.Security.AccessControl.RegistryAccessRule -ArgumentList ([System.Security.Principal.WindowsIdentity]::GetCurrent().User), "SetValue", "Deny"
+    $Acl.AddAccessRule($Rule)
+    Set-Acl -Path $MachineKey -AclObject $Acl
+    $JavaHomeBefore = $env:JAVA_HOME
+    Assert-Throw { Switch-JavaVersion -Name "lts-again" -Target Machine } "*Run PowerShell as administrator*" "Tells to run PowerShell as administrator"
+    Assert-True ($env:JAVA_HOME -eq $JavaHomeBefore) "Session JAVA_HOME not changed"
+    $Acl.RemoveAccessRule($Rule) | Out-Null
+    Set-Acl -Path $MachineKey -AclObject $Acl
+
     Write-Step "Switch-JavaVersion to Java $Lts (Machine scope)"
     Switch-JavaVersion -Name "lts-again" -Target Machine
     Assert-True ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", "Machine") -eq $JdkLts.Path) "Machine JAVA_HOME set"

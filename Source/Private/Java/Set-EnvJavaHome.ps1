@@ -57,6 +57,10 @@ function Set-EnvJavaHome {
                     [System.Environment]::SetEnvironmentVariable("JAVA_HOME", $NormalizedPath, $Target)
                     Write-Debug -Message "JAVA_HOME environment variable in $Target scope has been set to `"$NormalizedPath`"."
                 }
+                catch [System.Security.SecurityException] {
+                    $Advice = if ($Target -eq "Machine") { " Run PowerShell as administrator, or use -Target User." }
+                    throw "Not allowed to set JAVA_HOME environment variable in $Target scope.$Advice"
+                }
                 catch {
                     throw "Cannot set JAVA_HOME environment variable in $Target scope: {0}" -f $_.Exception.Message
                 }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `Switch-JavaVersion -Target Machine` tells to run PowerShell as administrator when the rights are missing
+
 ## [0.11.1] - 2026-12-20
 
 ### Changed
