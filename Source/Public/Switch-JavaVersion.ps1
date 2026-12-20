@@ -132,7 +132,9 @@ function Switch-JavaVersion {
 
         if ($PSCmdlet.ShouldProcess("Java home directory in '$Target' scope", "Use $Path")) {
             Set-EnvJavaHome -Path $Path -Target $Target
-            Write-Information -MessageData "Java version `"$Version`" is now in use."
+            $Message = "Java version `"$Version`" is now in use."
+            if ($Target -ne "Process") { $Message += " The other consoles already open keep their Java version." }
+            Write-Information -MessageData $Message
         }
     }
 }

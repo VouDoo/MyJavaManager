@@ -89,8 +89,8 @@ The package matches the architecture of the system (x64 or ARM64).
         }
         else {
             if ([Environment]::UserInteractive) {
-                # Mark LTS (Long-Term Support) versions in the menu, e.g. "21 (LTS)"
-                $MenuItems = $AvailableVersions | ForEach-Object -Process {
+                # Newest first, with a mark on LTS (Long-Term Support) versions, e.g. "21 (LTS)"
+                $MenuItems = $AvailableVersions | Sort-Object -Descending | ForEach-Object -Process {
                     if ($_ -in $LtsVersions) { "$_ (LTS)" } else { "$_" }
                 }
                 $SelectedItem = Use-InteractiveSelectionMenu -Items $MenuItems -Header "Select Java version:"

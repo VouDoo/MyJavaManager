@@ -36,6 +36,13 @@ Remove-JavaEntry -Name jdk-11.0.13.0 -RemoveDirectory
 
 Remove a Java entry from the inventory file and its Java home directory from the disk.
 
+### EXAMPLE 3
+```
+Get-JavaEntry | Where-Object -Property Name -Like "Zulu*" | Remove-JavaEntry -RemoveDirectory
+```
+
+Remove several Java entries from the inventory file and their Java home directories from the disk.
+
 ## PARAMETERS
 
 ### -Name
@@ -49,7 +56,7 @@ Aliases:
 Required: False
 Position: 1
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -107,7 +114,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### None. You cannot pipe objects to Remove-JavaEntry.
+### System.Object. Java entry objects, as returned by Get-JavaEntry.
 ## OUTPUTS
 
 ### System.Void. None.
