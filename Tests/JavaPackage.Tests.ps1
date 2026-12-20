@@ -66,7 +66,7 @@ Describe "JavaPackage.Download" {
     It "Fails before the download when the package is already installed" {
         New-Item -Path (Join-Path -Path $Destination -ChildPath "jdk") -ItemType Directory | Out-Null
         $Package = [JavaPackage]::new("jdk.zip", "file:///missing.zip", "0" * 64)
-        { $Package.Download($Destination, $Temp) } | Should -Throw "*jdk`" already exists*Add-JavaEntry -Path*"
+        { $Package.Download($Destination, $Temp) } | Should -Throw "*jdk`" already exists*Add-JavaEntry -Path*-CustomName*"
     }
 
     It "Fails when the archive has more than one top-level directory" {

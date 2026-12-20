@@ -118,7 +118,7 @@ class JavaPackage {
         #>
 
         if (Test-Path -LiteralPath $Path) {
-            throw "Directory `"$Path`" already exists. If it is not in the inventory, add it with Add-JavaEntry -Path `"$Path`", or delete it to install the package again."
+            throw "Directory `"$Path`" already exists. If it is not in the inventory, add it with Add-JavaEntry -Path `"$Path`" -CustomName <name>, or delete it to install the package again."
         }
     }
 
