@@ -125,7 +125,10 @@ function Switch-JavaVersion {
         }
 
         if (-not (Test-JavaHomeDirectory -Path $Path)) {
-            Write-Error -Message "Path `"$Path`" is not a Java home directory."
+            $Reason = if (Test-Path -LiteralPath $Path) { "it has no bin\java.exe" } else { "it does not exist" }
+            $Message = "Path `"$Path`" is not a Java home directory: $Reason."
+            if ($Name) { $Message += " To repair it, run Remove-JavaEntry `"$Name`", remove the directory if it is still there, then install this Java version again." }
+            Write-Error -Message $Message
         }
 
         $Version = Get-JavaVersion -Path $Path

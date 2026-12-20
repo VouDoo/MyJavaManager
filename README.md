@@ -293,6 +293,7 @@ The console switches to Java 21 when you enter the project or one of its subdire
 Only the current console is changed, as with `Switch-JavaVersion -Target Process`.
 
 - With a Java version (e.g. `21`), the latest update of this version in your inventory is used. You can also write the name of an entry (e.g. `Zulu-jdk-21.0.13.1`).
+- If you switch to another Java version inside the project, the console keeps it when you leave.
 - If no Java was in use before (no `JAVA_HOME`), the console keeps the Java of the project when you leave it.
 - If the version is not in your inventory, a warning tells you so: nothing is downloaded automatically.
 
@@ -308,6 +309,7 @@ Get-JavaEntry | Where-Object Name -Like 'Zulu*' | Remove-JavaEntry   # Remove se
 
 With `-RemoveDirectory`, nothing is removed if the directory is not a Java home directory or if it is the current `JAVA_HOME`.
 If other entries use the same directory, only the entry is removed.
+With several versions, the ones that cannot be removed are kept, and reported at the end.
 
 ### Commands
 

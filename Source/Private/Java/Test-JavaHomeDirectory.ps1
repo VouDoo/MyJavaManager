@@ -38,10 +38,10 @@ function Test-JavaHomeDirectory {
     process {
         $JavaApplicatonPath = Join-Path -Path $Path -ChildPath "bin\java.exe"
 
-        $IsDirectory = Test-Path -Path $Path -PathType Container
+        $IsDirectory = Test-Path -LiteralPath $Path -PathType Container
         Write-Debug -Message "Is `"$Path`" a directory? $IsDirectory."
 
-        $JavaApplicatonExists = Test-Path -Path $JavaApplicatonPath -PathType Leaf
+        $JavaApplicatonExists = Test-Path -LiteralPath $JavaApplicatonPath -PathType Leaf
         Write-Debug -Message "Does `"$JavaApplicatonPath`" exist? $JavaApplicatonExists."
 
         $IsDirectory -and $JavaApplicatonExists

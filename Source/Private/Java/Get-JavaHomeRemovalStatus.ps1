@@ -59,7 +59,7 @@ function Get-JavaHomeRemovalStatus {
         $NormalizedPath = [PathFormat]::NormalizePath($Path)
         $SharedWith = @()
 
-        $Status = if (-not (Test-Path -Path $NormalizedPath)) {
+        $Status = if (-not (Test-Path -LiteralPath $NormalizedPath)) {
             "Missing"
         }
         elseif (-not (Test-JavaHomeDirectory -Path $NormalizedPath)) {

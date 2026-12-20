@@ -19,6 +19,7 @@ Remove-JavaEntry [[-Name] <String>] [-RemoveDirectory] [-WhatIf] [-Confirm] [<Co
 ## DESCRIPTION
 Remove a Java entry from the inventory file.
 Optionally, also remove its Java home directory from the disk.
+With several entries from the pipeline, the ones that cannot be removed are kept, and reported at the end.
 
 ## EXAMPLES
 

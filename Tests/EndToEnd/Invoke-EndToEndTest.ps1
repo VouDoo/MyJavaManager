@@ -217,6 +217,11 @@ else {
     Remove-JavaEntry -Name "relative-21" -RemoveDirectory
     Assert-True (Test-Path -Path $Jdk21.Path) "Directory shared with another entry kept"
     Assert-True (-not (@(Get-InventoryEntry) | Where-Object -Property Name -EQ "relative-21")) "Entry with shared directory removed"
+    $OpenFile = [System.IO.File]::OpenRead("$($Jdk21.Path)\bin\java.exe")
+    $FileCount = @(Get-ChildItem -Path $Jdk21.Path -Recurse).Count
+    Assert-Throw { Remove-JavaEntry -Name $Jdk21.Name -RemoveDirectory } "*is kept*" "Refuses to remove a directory with a file in use"
+    $OpenFile.Close()
+    Assert-True (@(Get-ChildItem -Path $Jdk21.Path -Recurse).Count -eq $FileCount) "Java 21 directory still complete"
     Remove-JavaEntry -Name $Jdk21.Name -RemoveDirectory
     Assert-True (-not (Test-Path -Path $Jdk21.Path)) "Java 21 directory removed"
     Assert-True (-not (@(Get-InventoryEntry) | Where-Object -Property Name -EQ $Jdk21.Name)) "Java 21 entry removed"
@@ -304,6 +309,13 @@ else {
     Assert-True (-not (Test-Path -Path $OldPath)) "Directory of the old update removed"
     Assert-True (-not (@(Get-InventoryEntry) | Where-Object -Property Name -EQ "old")) "Entry of the old update removed"
     Assert-True (@(Get-InventoryEntry | Where-Object -Property Name -Like "*-jdk-17*").Count -eq 3) "Java 17 of the other providers kept"
+
+    Write-Step "Java home directory with brackets in its name"
+    $BracketsPath = Join-Path -Path $env:TEMP -ChildPath "jdk[1]"
+    Copy-Item -Path $JdkLts.Path -Destination $BracketsPath -Recurse
+    Add-JavaEntry -Path $BracketsPath -CustomName "brackets"
+    Remove-JavaEntry -Name "brackets" -RemoveDirectory
+    Assert-True (-not (Test-Path -LiteralPath $BracketsPath)) "Directory with brackets in its name removed"
 
     Write-Step "Remove several Java entries"
     Get-JavaEntry | Where-Object -Property Name -Like "*-jdk-17*" | Remove-JavaEntry -RemoveDirectory
