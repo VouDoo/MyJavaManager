@@ -8,7 +8,7 @@ schema: 2.0.0
 # Get-JavaEntry
 
 ## SYNOPSIS
-Get Java entries.
+List your Java versions.
 
 ## SYNTAX
 

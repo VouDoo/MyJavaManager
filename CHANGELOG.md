@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `Install-Java` without `-Version` installs the latest LTS version when the output of PowerShell is redirected (e.g. `pwsh -File setup.ps1 > log.txt`), instead of a technical error
+
 ## [0.12.1] - 2026-12-20
 
 ### Fixed

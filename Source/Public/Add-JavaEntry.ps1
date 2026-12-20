@@ -3,7 +3,7 @@ function Add-JavaEntry {
     <#
 
     .SYNOPSIS
-    Add a Java entry.
+    Add a Java version that is already installed.
 
     .DESCRIPTION
     Add a Java version that is already installed to the inventory file, to use it with the other commands.

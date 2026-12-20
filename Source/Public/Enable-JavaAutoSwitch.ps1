@@ -23,6 +23,11 @@ function Enable-JavaAutoSwitch {
 
     Enable the automatic switch in the current console. Add this line to your PowerShell profile to enable it in every console.
 
+    .EXAMPLE
+    PS> Set-Content .myjavarc 21
+
+    Use Java 21 in the project of the current directory.
+
     .LINK
     https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Enable-JavaAutoSwitch.md
 

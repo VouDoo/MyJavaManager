@@ -8,7 +8,7 @@ schema: 2.0.0
 # Install-Java
 
 ## SYNOPSIS
-Install Java.
+Install a Java version.
 
 ## SYNTAX
 
@@ -17,32 +17,33 @@ Install-Java [[-Version] <String>] [-Provider <String>] [-WhatIf] [-Confirm] [<C
 ```
 
 ## DESCRIPTION
-Download and install a Java package from a provider (Adoptium by default) and add an associated entry to the inventory file.
+Download and install a Java package from a provider (Adoptium by default) in ~\.myjavamanager\packages, and add it to the inventory file.
+If its latest update is already installed, nothing is downloaded.
 The package matches the architecture of the system (x64 or ARM64).
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```
-Install-Java
+Install-Java 21
 ```
 
-Select a version of Java using a menu, or get the latest LTS (Long-Term Support) version when the console cannot show a menu.
-Download and install the Java package in ~\.myjavamanager\packages.
+Install the latest update of Java 21.
+Run Switch-JavaVersion 21 to use it.
 
 ### EXAMPLE 2
 ```
-Install-Java -Version 11
+Install-Java
 ```
 
-Download and install Java 11 in ~\.myjavamanager\packages.
+Select the version to install from a menu, or install the latest LTS (Long-Term Support) version when the console cannot show a menu.
 
 ### EXAMPLE 3
 ```
-Install-Java -Version 21 -Provider Adoptium
+Install-Java 21 -Provider Zulu
 ```
 
-Download and install Java 21 from Adoptium in ~\.myjavamanager\packages.
+Install Java 21 from Azul Zulu.
 
 ## PARAMETERS
 
