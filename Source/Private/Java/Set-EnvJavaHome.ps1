@@ -65,14 +65,14 @@ function Set-EnvJavaHome {
         }
 
         if ($Target -ne "Process") {
-            # @() keeps an array when the Path has a single entry: += would append to the string, without separator
+            # First in the Path, so that no other Java of this scope is found before
             $BatchPaths = @(Import-BatchPathsFromEnvPath -Target $Target)
-            if ($BatchPaths -notcontains "%JAVA_HOME%\bin") {
-                if ($PSCmdlet.ShouldProcess("Path environment variable in '$Target' scope", "Add path '%JAVA_HOME%\bin'")) {
-                    $BatchPaths += "%JAVA_HOME%\bin"
+            if ($BatchPaths[0] -ne "%JAVA_HOME%\bin") {
+                if ($PSCmdlet.ShouldProcess("Path environment variable in '$Target' scope", "Put path '%JAVA_HOME%\bin' first")) {
+                    $BatchPaths = @("%JAVA_HOME%\bin") + @($BatchPaths -ne "%JAVA_HOME%\bin")
                     try {
                         Export-BatchPathsToEnvPath -Paths $BatchPaths -Target $Target
-                        Write-Debug -Message "`"%JAVA_HOME%\bin`" has been added to the Path environment variable in $Target scope."
+                        Write-Debug -Message "`"%JAVA_HOME%\bin`" has been set first in the Path environment variable in $Target scope."
                     }
                     catch {
                         throw "Cannot add `"%JAVA_HOME%\bin`" to Path environment variable in $Target scope: {0}" -f $_.Exception.Message
@@ -81,7 +81,15 @@ function Set-EnvJavaHome {
                 }
             }
             else {
-                Write-Debug -Message "`"%JAVA_HOME%\bin`" is already present in the Path environment variable in $Target scope."
+                Write-Debug -Message "`"%JAVA_HOME%\bin`" is already first in the Path environment variable in $Target scope."
+            }
+        }
+
+        if ($Target -eq "User") {
+            $MachineJava = Get-MachineJavaPath
+            if ($MachineJava -and $MachineJava -ne "$NormalizedPath\bin") {
+                Write-Warning -Message ("New consoles will still run the Java of `"$MachineJava`", because the machine Path comes before the user Path. " +
+                    "Remove this directory from the machine Path, or run Switch-JavaVersion with -Target Machine as administrator.")
             }
         }
 

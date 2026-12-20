@@ -158,6 +158,15 @@ else {
     $Relative = @(Get-InventoryEntry) | Where-Object -Property Name -EQ "relative-21"
     Assert-True ($Relative.Path -eq $Jdk21.Path) "Relative path resolved against the PowerShell location ($($Relative.Path))"
 
+    Write-Step "Tab completion of the Java entries"
+    Add-JavaEntry -Path $Jdk21.Path -CustomName "my java"
+    foreach ($Command in "Switch-JavaVersion", "Remove-JavaEntry") {
+        $CompletionLine = "$Command -Name "
+        $Completions = (TabExpansion2 -inputScript $CompletionLine -cursorColumn $CompletionLine.Length).CompletionMatches.CompletionText
+        Assert-True ($Completions -contains $Jdk21.Name -and $Completions -contains "'my java'") "$Command completes -Name ($($Completions -join ', '))"
+    }
+    Remove-JavaEntry -Name "my java"
+
     Write-Step "Switch-JavaVersion -WhatIf"
     $PathBefore = $env:Path
     $JavaHomeBefore = $env:JAVA_HOME
@@ -174,7 +183,7 @@ else {
     Switch-JavaVersion -Name $Jdk21.Name
     $Entries = $env:Path -split ";"
     Assert-True ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", "User") -eq $Jdk21.Path) "User JAVA_HOME set"
-    Assert-True ((Get-RegistryPathEntry -Target User) -contains "%JAVA_HOME%\bin") "%JAVA_HOME%\bin in the User Path (registry)"
+    Assert-True ((Get-RegistryPathEntry -Target User)[0] -eq "%JAVA_HOME%\bin") "%JAVA_HOME%\bin first in the User Path (registry)"
     Assert-True ((Get-RegistryPathEntry -Target User) -contains "C:\only-user-entry") "Single entry of the User Path kept"
     Assert-True ($env:JAVA_HOME -eq $Jdk21.Path) "Session JAVA_HOME set"
     Assert-True ($Entries[0] -eq "$($Jdk21.Path)\bin") "Java 21 bin first in the session Path"
@@ -183,11 +192,14 @@ else {
     Assert-True ((Get-JavaVersionOutput) -match 'version "21') "java -version runs Java 21"
 
     Write-Step "Switch-JavaVersion to Java $Lts (User scope)"
+    # Last in the User Path, as set by the versions before 0.6.0
+    [Microsoft.Win32.Registry]::SetValue("HKEY_CURRENT_USER\Environment", "Path", "C:\only-user-entry;%JAVA_HOME%\bin", "ExpandString")
     Switch-JavaVersion -Name $JdkLts.Name
     $Entries = $env:Path -split ";"
     Assert-True ($Entries[0] -eq "$($JdkLts.Path)\bin") "Java $Lts bin first in the session Path"
     Assert-True ($Entries -notcontains "$($Jdk21.Path)\bin") "Java 21 bin removed from the session Path"
     Assert-True ($Entries -contains "C:\session-only-entry") "Session-only Path entry still kept"
+    Assert-True ((Get-RegistryPathEntry -Target User)[0] -eq "%JAVA_HOME%\bin") "%JAVA_HOME%\bin moved first in the User Path"
     Assert-True (@(Get-RegistryPathEntry -Target User | Where-Object -FilterScript { $_ -eq "%JAVA_HOME%\bin" }).Count -eq 1) "%JAVA_HOME%\bin only once in the User Path"
     Assert-True ((Get-JavaVersionOutput) -match "version `"$Lts") "java -version runs Java $Lts"
 
@@ -219,7 +231,7 @@ else {
     Write-Step "Switch-JavaVersion to Java $Lts (Machine scope)"
     Switch-JavaVersion -Name "lts-again" -Target Machine
     Assert-True ([System.Environment]::GetEnvironmentVariable("JAVA_HOME", "Machine") -eq $JdkLts.Path) "Machine JAVA_HOME set"
-    Assert-True ((Get-RegistryPathEntry -Target Machine) -contains "%JAVA_HOME%\bin") "%JAVA_HOME%\bin in the Machine Path (registry)"
+    Assert-True ((Get-RegistryPathEntry -Target Machine)[0] -eq "%JAVA_HOME%\bin") "%JAVA_HOME%\bin first in the Machine Path (registry)"
     Assert-True (-not (Test-Path -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment\Path")) "No Path subkey created under the Environment key"
 
     Write-Step "Providers"
@@ -251,6 +263,12 @@ else {
         Assert-True ($Release -match 'JAVA_VERSION="17') "Downloaded JDK is Java 17"
         Assert-True ($Release -match "IMPLEMENTOR=`"$([regex]::Escape($Implementors[$ProviderName]))`"") "Downloaded JDK is built by $($Implementors[$ProviderName])"
     }
+
+    Write-Step "Warning when the Java of the Machine Path is used before the one of the User Path"
+    $Warnings = Switch-JavaVersion -Name "lts-again" 3>&1 6>$null | Out-String -Width 1000
+    Assert-True (-not $Warnings) "No warning for the Java of the Machine Path itself ($Warnings)"
+    $Warnings = Switch-JavaVersion -Name $Jdk17.Name 3>&1 6>$null | Out-String -Width 1000
+    Assert-True ($Warnings -like "*$($JdkLts.Path)\bin*machine Path*") "Warning names the Java of the Machine Path ($Warnings)"
 }
 
 Write-Host ""
