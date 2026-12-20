@@ -96,6 +96,26 @@ Describe "Inventory" {
         }
     }
 
+    Context "AssertNewName" {
+
+        It "Refuses the name of an existing entry, and suggests a custom name" {
+            $Inventory.AddJavaEntry("jdk-17", $Jdk17Path)
+            { $Inventory.AssertNewName("JDK-17") } | Should -Throw "*already exists*-CustomName*"
+            { $Inventory.AssertNewName("jdk-21") } | Should -Not -Throw
+        }
+    }
+
+    Context "Lock" {
+
+        It "Waits for the other console" {
+            $Lock = $Inventory.Lock()
+            $File = "$($Inventory.Path).lock"
+            { [System.IO.File]::Open($File, "Open", "ReadWrite", "None") } | Should -Throw
+            $Lock.Dispose()
+            { $Inventory.Lock().Dispose() } | Should -Not -Throw
+        }
+    }
+
     Context "RemoveJavaEntry" {
 
         BeforeEach {
@@ -215,6 +235,21 @@ Describe "Inventory" {
             $Inventory.AddJavaEntry("jdk-17", $Jdk17Path)
             $Inventory.ReadFile()
             $Inventory.JavaEntries | Should -BeNullOrEmpty
+        }
+
+        It "Can be replaced while another console reads it" {
+            $Inventory.SaveFile()
+            $Reader = [System.IO.File]::Open($Inventory.Path, "Open", "Read", "ReadWrite, Delete")
+            $Inventory.AddJavaEntry("jdk-17", $Jdk17Path)
+            { $Inventory.SaveFile() } | Should -Not -Throw
+            $Reader.Dispose()
+            "$($Inventory.Path).new" | Should -Not -Exist
+        }
+
+        It "Uses the first entry when the same name is twice in the file" {
+            $Inventory.AddJavaEntry("same", $Jdk11Path)
+            $Inventory.AddJavaEntry("same", $Jdk17Path)
+            $Inventory.GetJavaEntry("same").Path | Should -Be $Jdk11Path
         }
 
         It "Names the file when it is not valid JSON, instead of reading it as empty" {

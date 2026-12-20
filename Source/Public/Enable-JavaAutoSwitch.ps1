@@ -22,6 +22,9 @@ function Enable-JavaAutoSwitch {
 
     Enable the automatic switch in the current console. Add this line to your PowerShell profile to enable it in every console.
 
+    .LINK
+    https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Enable-JavaAutoSwitch.md
+
     #>
 
     [OutputType([void])]

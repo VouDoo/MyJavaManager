@@ -157,6 +157,25 @@ else {
     $Output = & $Console -NoProfile -Command "Import-Module -Name '$ModulePath'; Remove-JavaEntry -Name missing 2>`$null; 'next command'" | Out-String
     Assert-True ($Output -like "*next command*") "The next command runs by default"
 
+    Write-Step "Invalid Java version"
+    foreach ($InvalidVersion in "21.0.2", 20.6) {
+        Assert-Throw { Install-Java -Version $InvalidVersion } "*is not valid*" "Refuses $InvalidVersion"
+    }
+    $CompletionLine = "Install-Java -Version 2"
+    $Completions = (TabExpansion2 -inputScript $CompletionLine -cursorColumn $CompletionLine.Length).CompletionMatches.CompletionText
+    Assert-True ($Completions -contains "21" -and $Completions -notcontains "17") "-Version completes the available versions ($($Completions -join ', '))"
+
+    Write-Step "-Confirm"
+    $Output = "y" | & $Console -NoProfile -Command "Import-Module -Name '$ModulePath'; Switch-JavaVersion -Name 21 -Target Process -Confirm; `$env:JAVA_HOME" | Out-String -Width 1000
+    Assert-True ($Output -like "*$($Jdk21.Path)*" -and [regex]::Matches($Output, "\[N\]").Count -eq 1) "Asks once, then switches ($Output)"
+
+    Write-Step "Several consoles at the same time"
+    $Command = "Import-Module -Name '$ModulePath'; 1..5 | ForEach-Object { Add-JavaEntry -Path '$($Jdk21.Path)' -CustomName `"parallel-`$PID-`$_`"; Get-JavaEntry | Out-Null }"
+    $Encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($Command))
+    1..5 | ForEach-Object -Process { Start-Process -FilePath $Console -ArgumentList "-NoProfile -EncodedCommand $Encoded" -PassThru } | Wait-Process
+    Assert-True (@(Get-InventoryEntry | Where-Object -Property Name -Like "parallel-*").Count -eq 25) "The 25 entries are in the inventory"
+    Remove-JavaEntry -Name "parallel-*"
+
     Write-Step "Get-JavaEntry"
     Assert-True (@(Get-JavaEntry).Count -eq 2) "Get-JavaEntry returns the 2 entries"
 
@@ -239,7 +258,8 @@ else {
     Write-Step "Remove-JavaEntry -RemoveDirectory"
     Assert-Throw { Remove-JavaEntry -Name $Jdk21.Name -RemoveDirectory } "*is the current JAVA_HOME*" "Refuses to remove the current JAVA_HOME"
     Assert-True (Test-Path -Path $Jdk21.Path) "Java 21 directory kept"
-    Switch-JavaVersion -Name $JdkLts.Name -Target Process
+    Get-JavaEntry | Where-Object -Property Name -EQ $JdkLts.Name | Switch-JavaVersion -Target Process
+    Assert-True ($env:JAVA_HOME -eq $JdkLts.Path) "Switch-JavaVersion accepts a Java entry from the pipeline"
     Remove-JavaEntry -Name "relative-21" -RemoveDirectory
     Assert-True (Test-Path -Path $Jdk21.Path) "Directory shared with another entry kept"
     Assert-True (-not (@(Get-InventoryEntry) | Where-Object -Property Name -EQ "relative-21")) "Entry with shared directory removed"

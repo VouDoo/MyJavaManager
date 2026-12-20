@@ -94,8 +94,9 @@ Describe "Invoke-JavaAutoSwitch" {
                 [pscustomobject]@{ Path = "inventory.json" } |
                     Add-Member -MemberType ScriptMethod -Name ReadFile -Value { } -PassThru |
                     Add-Member -MemberType ScriptMethod -Name SaveFile -Value { } -PassThru |
-                    Add-Member -MemberType ScriptMethod -Name JavaEntryExists -Value { $false } -PassThru |
-                    Add-Member -MemberType ScriptMethod -Name AddJavaEntry -Value { } -PassThru
+                    Add-Member -MemberType ScriptMethod -Name AssertNewName -Value { } -PassThru |
+                    Add-Member -MemberType ScriptMethod -Name AddJavaEntry -Value { } -PassThru |
+                    Add-Member -MemberType ScriptMethod -Name Lock -Value { [System.IO.MemoryStream]::new() } -PassThru
             }
             Set-Location -Path "java99"
             Invoke-JavaAutoSwitch

@@ -1,7 +1,7 @@
 ﻿---
 external help file: MyJavaManager-help.xml
 Module Name: MyJavaManager
-online version:
+online version: https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Switch-JavaVersion.md
 schema: 2.0.0
 ---
 
@@ -80,7 +80,7 @@ Aliases:
 Required: False
 Position: 1
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -150,10 +150,13 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### None. You cannot pipe objects to Switch-JavaVersion.
+### System.Object. Java entry objects, as returned by Get-JavaEntry.
 ## OUTPUTS
 
 ### System.Void. None.
 ## NOTES
 
 ## RELATED LINKS
+
+[https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Switch-JavaVersion.md](https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Switch-JavaVersion.md)
+

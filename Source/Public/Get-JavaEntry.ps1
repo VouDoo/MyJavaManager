@@ -27,6 +27,9 @@ function Get-JavaEntry {
 
     Get all the Java entries from the inventory file.
 
+    .LINK
+    https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Get-JavaEntry.md
+
     #>
 
     [OutputType([object[]])]

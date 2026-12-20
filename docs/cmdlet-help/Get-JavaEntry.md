@@ -1,7 +1,7 @@
 ﻿---
 external help file: MyJavaManager-help.xml
 Module Name: MyJavaManager
-online version:
+online version: https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Get-JavaEntry.md
 schema: 2.0.0
 ---
 
@@ -50,3 +50,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## NOTES
 
 ## RELATED LINKS
+
+[https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Get-JavaEntry.md](https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Get-JavaEntry.md)
+

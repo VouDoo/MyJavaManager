@@ -1,7 +1,7 @@
 ﻿---
 external help file: MyJavaManager-help.xml
 Module Name: MyJavaManager
-online version:
+online version: https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Install-Java.md
 schema: 2.0.0
 ---
 
@@ -13,7 +13,7 @@ Install Java.
 ## SYNTAX
 
 ```
-Install-Java [[-Version] <Int32>] [-Provider <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Install-Java [[-Version] <String>] [-Provider <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -51,13 +51,13 @@ Version of Java to download, such as 21.
 Without it, select the version from a menu (or get the latest LTS version when the console cannot show a menu).
 
 ```yaml
-Type: Int32
+Type: String
 Parameter Sets: (All)
 Aliases:
 
 Required: False
 Position: 1
-Default value: 0
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -120,3 +120,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## NOTES
 
 ## RELATED LINKS
+
+[https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Install-Java.md](https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Install-Java.md)
+

@@ -10,7 +10,8 @@ class Inventory {
         Get a Java entry from the inventory.
         #>
 
-        return $this.JavaEntries | Where-Object -Property Name -EQ $Name
+        # The first one, if the file was changed by hand and has the same name twice
+        return $this.JavaEntries | Where-Object -Property Name -EQ $Name | Select-Object -First 1
     }
 
     [bool] JavaEntryExists([string] $Name) {
@@ -21,6 +22,18 @@ class Inventory {
         #>
 
         return $this.GetJavaEntry($Name).Count -gt 0
+    }
+
+    [void] AssertNewName([string] $Name) {
+
+        <#
+        .Description
+        Refuse the name of an existing Java entry.
+        #>
+
+        if ($this.JavaEntryExists($Name)) {
+            throw "Java entry `"$Name`" already exists. Use -CustomName <name> to add it with another name."
+        }
     }
 
     [void] AddJavaEntry([string] $Name, [string] $Path) {
@@ -46,6 +59,30 @@ class Inventory {
         Write-Debug -Message "Java entry `"$Name`" has been removed from the inventory."
     }
 
+    [System.IDisposable] Lock() {
+
+        <#
+        .Description
+        Prevent the other consoles from changing the inventory file, until the returned object is disposed.
+        Lock before reading the file, then change and save it: otherwise the changes of another console would be lost.
+        #>
+
+        New-Item -Path (Split-Path -Path $this.Path -Parent) -ItemType Directory -Force -Confirm:$false -ErrorAction Stop | Out-Null
+        $Deadline = [datetime]::UtcNow.AddSeconds(10)
+        while ($true) {
+            try {
+                return [System.IO.File]::Open("$($this.Path).lock", "OpenOrCreate", "ReadWrite", "None")
+            }
+            catch {
+                if ([datetime]::UtcNow -gt $Deadline) {
+                    throw "Cannot change the inventory file `"{0}`", which may be in use by another console: {1}" -f $this.Path, $_.Exception.Message
+                }
+                Start-Sleep -Milliseconds 50
+            }
+        }
+        throw "Unreachable"  # A method must not end without a return value
+    }
+
     [void] ReadFile() {
 
         <#
@@ -60,7 +97,9 @@ class Inventory {
         }
 
         try {
-            $Items = Get-Content -LiteralPath $this.Path -Encoding $this.Encoding -ErrorAction Stop | ConvertFrom-Json
+            # Not Get-Content: the file could not be replaced by another console while it is read
+            $Reader = [System.IO.StreamReader]::new([System.IO.File]::Open($this.Path, "Open", "Read", "ReadWrite, Delete"), [System.Text.Encoding]::UTF8)
+            $Items = try { $Reader.ReadToEnd() | ConvertFrom-Json } finally { $Reader.Dispose() }
         }
         catch {
             throw "Cannot read the inventory file `"{0}`": {1}" -f $this.Path, $_.Exception.Message
@@ -89,8 +128,12 @@ class Inventory {
         # Filter out nulls so an empty inventory is saved as "[]" and not "[null]"
         $Content = ConvertTo-Json -InputObject @($this.JavaEntries | Where-Object -FilterScript { $null -ne $_ })
         try {
-            New-Item -Path (Split-Path -Path $this.Path -Parent) -ItemType Directory -Force -ErrorAction Stop | Out-Null
-            Set-Content -LiteralPath $this.Path -Value $Content -Encoding $this.Encoding -ErrorAction Stop
+            New-Item -Path (Split-Path -Path $this.Path -Parent) -ItemType Directory -Force -Confirm:$false -ErrorAction Stop | Out-Null
+            # Replace the file at once: another console never reads a part of it
+            $NewFile = "$($this.Path).new"
+            Set-Content -LiteralPath $NewFile -Value $Content -Encoding $this.Encoding -Confirm:$false -ErrorAction Stop
+            if (Test-Path -LiteralPath $this.Path) { [System.IO.File]::Replace($NewFile, $this.Path, [NullString]::Value) }
+            else { [System.IO.File]::Move($NewFile, $this.Path) }
         }
         catch {
             throw "Cannot save the inventory file `"{0}`": {1}" -f $this.Path, $_.Exception.Message

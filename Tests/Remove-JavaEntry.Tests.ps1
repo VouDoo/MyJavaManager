@@ -82,4 +82,12 @@ Describe "Remove-JavaEntry" {
         Test-Path -LiteralPath $Entries[0].Path | Should -BeTrue
         Test-Path -LiteralPath $Entries[1].Path | Should -BeFalse
     }
+
+    It "Removes the entries that match a wildcard, or several names" {
+        "zulu-17", "zulu-21", "jdk-8", "jdk-11", "jdk-17" | ForEach-Object -Process { Add-TestEntry -Name $_ } | Out-Null
+        Remove-JavaEntry -Name "zulu*" 6>$null
+        Remove-JavaEntry -Name "jdk-8", "jdk-11" 6>$null
+        (Get-TestInventory).JavaEntries.Name | Should -Be "jdk-17"
+        { Remove-JavaEntry -Name "zulu*" } | Should -Throw "*`"zulu*`" does not exist*"
+    }
 }
