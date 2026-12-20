@@ -13,6 +13,11 @@ if ($PSVersionTable.PSEdition -eq "Core" -and -not $IsWindows) {
 # Show the messages of the commands by default. Set here and not in the commands, so that -InformationAction works.
 $InformationPreference = "Continue"
 
+# The vendors need TLS 1.2, which Windows PowerShell 5.1 does not use by default on old Windows versions
+if ([System.Net.ServicePointManager]::SecurityProtocol -ne 0) {
+    [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
+}
+
 # Move the files of the previous versions to their current location.
 # The packages stay in .java_packages: JAVA_HOME and other programs may use their paths.
 $DataDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager"

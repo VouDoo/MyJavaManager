@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-20
+
 ### Added
 
+- `Find-Java` finds the JDKs already installed on the computer, and `Find-Java | Add-JavaEntry` adds them to the inventory
+- `Enable-JavaAutoSwitch` reads the `.java-version` file of other tools (jEnv, mise...) in the projects without a `.myjavarc` file
 - `Switch-JavaVersion` accepts a Java version (e.g. `Switch-JavaVersion 21`), and uses its latest update in the inventory
 - `Switch-JavaVersion -Target Machine` warns when Java is in your user folder, where the other users may not be able to use it
 - `Update-Java -Version` updates only some Java versions
@@ -27,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Several consoles can change the inventory at the same time: no entry is lost, and the file stays valid
+- Java can be downloaded on the old Windows versions where Windows PowerShell 5.1 does not use TLS 1.2 by default
 - `Update-Java` no longer replaces an update that is newer than the one of the provider
 - `-Confirm` asks once for each change, instead of asking for internal steps too
 - `Install-Java 20.6` is refused, instead of installing Java 21
@@ -199,7 +204,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release of the module
 
-[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/VouDoo/MyJavaManager/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/VouDoo/MyJavaManager/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/VouDoo/MyJavaManager/compare/v0.9.1...v0.10.0

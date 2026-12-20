@@ -6,7 +6,7 @@ function Invoke-JavaAutoSwitch {
     Switch to the Java version of the project of the current location.
 
     .DESCRIPTION
-    Switch the current console to the Java version of the project (.myjavarc file) when the location enters it,
+    Switch the current console to the Java version of the project (.myjavarc or .java-version file) when the location enters it,
     and back to the previous Java version when the location leaves it.
     This function runs at each prompt: it does nothing while the location is the same, and never throws.
 
@@ -51,7 +51,7 @@ function Invoke-JavaAutoSwitch {
                     $script:AutoSwitchLastJavaHome = $env:JAVA_HOME
                     return
                 }
-                Write-Warning -Message "This project uses Java `"$Version`" (.myjavarc file), which is not installed or not in the inventory. Add it with Install-Java or Add-JavaEntry."
+                Write-Warning -Message "This project uses Java `"$Version`", which is not installed or not in the inventory. Add it with Install-Java or Add-JavaEntry."
             }
 
             # Outside a project, or without the Java version of the project: do not keep the one of the previous project
