@@ -45,7 +45,7 @@ function Get-ProjectJavaVersion {
                 Write-Debug -Message "Java version of the project read from `"$File`"."
                 $Version = "$(Get-Content -LiteralPath $File | Where-Object -FilterScript { $_.Trim() } | Select-Object -First 1)".Trim()
                 # Feature version: 21 from 21.0.9 or temurin-21.0.9+10, and 8 from 1.8
-                if ($FileName -eq ".java-version") { $Version = [regex]::Match($Version, "^(?:.*-)?(?:1\.(?=\d))?(\d+)").Groups[1].Value }
+                if ($FileName -eq ".java-version") { $Version = [regex]::Match($Version, "^(?:.*?-)?(?:1\.(?=\d))?(\d+)").Groups[1].Value }
                 return $Version
             }
         }

@@ -34,6 +34,7 @@ Describe "Get-ProjectJavaVersion" {
         @{ Content = "11"; Expected = "11" }
         @{ Content = "temurin-21.0.9+10"; Expected = "21" }
         @{ Content = "openjdk64-17.0.2"; Expected = "17" }
+        @{ Content = "semeru-openj9-17.0.5+8_openj9-0.35.0"; Expected = "17" }
         @{ Content = "system"; Expected = "" }
     ) {
         Set-Content -Path (Join-Path -Path $TestDrive -ChildPath ".java-version") -Value $Content

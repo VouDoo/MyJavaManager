@@ -317,6 +317,10 @@ With `-RemoveDirectory`, nothing is removed if the directory is not a Java home 
 If other entries use the same directory, only the entry is removed.
 With several versions, the ones that cannot be removed are kept, and reported at the end.
 
+> [!WARNING]
+> `-RemoveDirectory` also deletes a Java that you installed with the installer of a vendor and added with `Add-JavaEntry`, but Windows still lists it as installed.
+> Uninstall it from the Windows settings instead, then run `Remove-JavaEntry` without `-RemoveDirectory`. Add `-WhatIf` to see what would be removed.
+
 ### Commands
 
 | Command | Description |

@@ -19,6 +19,8 @@ Describe "Find-JavaEntry" {
         foreach ($Version in "jdk-21.0.9.1", "jdk-21.0.13.1", "jdk-8.0.4820.8") {
             $Inventory.AddJavaEntry("entry $Version", (Join-Path -Path $TestDrive -ChildPath $Version))
         }
+        # Same update from another vendor
+        $Inventory.AddJavaEntry("other jdk-21.0.13.1", (Join-Path -Path $TestDrive -ChildPath "other" | Join-Path -ChildPath "jdk-21.0.13.1"))
         $Inventory.SaveFile()
 
         Mock -CommandName New-Object -MockWith { [InventoryEntry]::new($ArgumentList[0], $ArgumentList[1]) }
