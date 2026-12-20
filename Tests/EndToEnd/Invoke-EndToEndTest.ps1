@@ -4,7 +4,7 @@
 End-to-end tests of MyJavaManager on Windows.
 
 .DESCRIPTION
-Run the commands of the module for real: download JDKs (from the built-in providers and the examples of the README), change JAVA_HOME and the Path
+Run the commands of the module for real: download JDKs (from the built-in providers and the examples of docs/providers.md), change JAVA_HOME and the Path
 in the User, Process and Machine scopes, and remove directories.
 These tests change the system, so they are meant for disposable CI machines (GitHub Actions) only.
 
@@ -193,6 +193,25 @@ else {
     $Relative = @(Get-InventoryEntry) | Where-Object -Property Name -EQ "relative-21"
     Assert-True ($Relative.Path -eq $Jdk21.Path) "Relative path resolved against the PowerShell location ($($Relative.Path))"
 
+    Write-Step "Find-Java"
+    $JdkDirectory = Join-Path -Path $env:ProgramFiles -ChildPath "Vendor"
+    New-Item -Path $JdkDirectory -ItemType Directory | Out-Null
+    foreach ($Name in "first", "second") { New-Item -Path (Join-Path -Path $JdkDirectory -ChildPath $Name) -ItemType Junction -Value $Jdk21.Path | Out-Null }
+    $Found = @(Find-Java)
+    Write-Host ($Found | Format-Table | Out-String -Width 200)
+    Assert-True ($Found.Path -contains "$JdkDirectory\first" -and $Found.Path -notcontains $Jdk21.Path) "Finds the JDKs that are not in the inventory"
+    Assert-True (@($Found.Name | Select-Object -Unique).Count -eq $Found.Count -and $Found.Name -notcontains $Jdk21.Name) "Gives them different names"
+    Find-Java | Add-JavaEntry
+    Assert-True (-not (Find-Java)) "All of them are added by Add-JavaEntry"
+    $Found | Remove-JavaEntry
+    foreach ($Name in "first", "second") { [System.IO.Directory]::Delete((Join-Path -Path $JdkDirectory -ChildPath $Name)) }
+    Remove-Item -Path $JdkDirectory
+
+    Write-Step "Old TLS versions by default"
+    $Command = "[System.Net.ServicePointManager]::SecurityProtocol = 'Tls'; Import-Module -Name '$ModulePath'; Install-Java -Version 17 -WhatIf"
+    $Output = & $Console -NoProfile -Command $Command 2>&1 | Out-String -Width 1000
+    Assert-True ($Output -like "*What if*jdk-17*") "Java can be downloaded ($Output)"
+
     Write-Step "Tab completion of the Java entries"
     Add-JavaEntry -Path $Jdk21.Path -CustomName "my java"
     foreach ($Command in "Switch-JavaVersion", "Remove-JavaEntry") {
@@ -307,11 +326,11 @@ else {
     Assert-True (-not (Test-Path -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment\Path")) "No Path subkey created under the Environment key"
 
     Write-Step "Providers"
-    # User providers: the examples of the README
+    # User providers: the examples of docs/providers.md
     $UserProviders = Join-Path -Path $DataDirectory -ChildPath "providers"
     New-Item -Path $UserProviders -ItemType Directory -Force | Out-Null
-    $Readme = Get-Content -Path (Join-Path -Path $PSScriptRoot -ChildPath "..\..\README.md") -Raw
-    foreach ($Example in [regex]::Matches($Readme, '<code>(\w+\.json)</code>[^`]+```json([^`]+)```')) {
+    $ProviderPage = Get-Content -Path (Join-Path -Path $PSScriptRoot -ChildPath "..\..\docs\providers.md") -Raw
+    foreach ($Example in [regex]::Matches($ProviderPage, '<code>(\w+\.json)</code>[^`]+```json([^`]+)```')) {
         Set-Content -Path (Join-Path -Path $UserProviders -ChildPath $Example.Groups[1].Value) -Value $Example.Groups[2].Value
     }
     $CompletionLine = "Install-Java -Provider "

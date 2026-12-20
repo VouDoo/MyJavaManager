@@ -6,7 +6,7 @@ function Add-JavaEntry {
     Add a Java entry.
 
     .DESCRIPTION
-    Add a Java entry to the inventory file.
+    Add a Java version that is already installed to the inventory file, to use it with the other commands.
 
     .PARAMETER Path
     Path to the Java home directory to add as entry to the inventory file.
@@ -15,7 +15,7 @@ function Add-JavaEntry {
     Custom name to set for the Java entry to add to the inventory file.
 
     .INPUTS
-    None. You cannot pipe objects to Add-JavaEntry.
+    System.Object. Objects with the Path and the Name of the Java entries, as returned by Find-Java.
 
     .OUTPUTS
     System.Void. None.
@@ -23,12 +23,17 @@ function Add-JavaEntry {
     .EXAMPLE
     PS> Add-JavaEntry -Path C:\path\to\java_home_directory
 
-    Add java entry to the inventory with default name (version name).
+    Add a Java entry to the inventory, named after the Java version.
 
     .EXAMPLE
     PS> Add-JavaEntry -Path C:\path\to\java_home_directory -CustomName "MyJava"
 
-    Add java entry to the inventory with custom name.
+    Add a Java entry to the inventory with a custom name.
+
+    .EXAMPLE
+    PS> Find-Java | Add-JavaEntry
+
+    Add all the JDKs found on the computer to the inventory.
 
     .LINK
     https://github.com/VouDoo/MyJavaManager/blob/main/docs/cmdlet-help/Add-JavaEntry.md
@@ -41,12 +46,14 @@ function Add-JavaEntry {
         [Parameter(
             Mandatory = $true,
             Position = 0,
+            ValueFromPipelineByPropertyName = $true,
             HelpMessage = "Path to the Java home directory to add as entry to the inventory file"
         )]
         [ValidateNotNullOrEmpty()]
         [string] $Path,
 
         [Parameter(
+            ValueFromPipelineByPropertyName = $true,
             HelpMessage = "Custom name to set for the Java entry to add to the inventory file"
         )]
         [ValidateNotNullOrEmpty()]

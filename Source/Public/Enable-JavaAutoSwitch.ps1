@@ -8,6 +8,7 @@ function Enable-JavaAutoSwitch {
     .DESCRIPTION
     Switch the Java version of the current console when you enter a project, i.e. a directory with a .myjavarc file.
     The file contains a Java version (e.g. 21) or the name of a Java entry from the inventory file.
+    Without a .myjavarc file, the Java version of a .java-version file (jEnv, mise...) is used.
     When you leave the project, the console goes back to the previous Java version.
     It works by extending the prompt function: run it after the tools that customize the prompt.
 

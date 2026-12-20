@@ -2,7 +2,7 @@ class JavaProvider {
 
     <#
     Provider that Install-Java downloads Java from, described by a JSON file
-    (format documented in the README, "Add a provider" section).
+    (format documented in docs/providers.md).
     The provider name is the file name without extension.
     #>
 

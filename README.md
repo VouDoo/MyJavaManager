@@ -13,14 +13,37 @@ MyJavaManager is a PowerShell module to install, track and switch between Java v
 - **Use the right Java in each project**: the console switches when you enter a directory with a `.myjavarc` file
 - **Remove** a Java version, and optionally its directory, safely
 
+Administrator rights are not needed, except to change Java for all the users.
+
 ## Quick start
 
 ```powershell
 Install-Module -Name MyJavaManager       # Install the module from PowerShell Gallery
 Install-Java -Version 21                 # Download Java 21 and add it to the inventory
+Find-Java | Add-JavaEntry                # Add the ones already installed, if any
 Get-JavaEntry                            # List the Java versions of the inventory
 Switch-JavaVersion 21                    # Use it
 java -version                            # Ready to use, right away
+```
+
+The inventory looks like this:
+
+```text
+Name                Path                                                          InUse
+----                ----                                                          -----
+jdk-17.0.1.0        C:\Program Files\Java\jdk-17                                  False
+jdk-21.0.13.1       C:\Users\user\.myjavamanager\packages\jdk-21.0.13.1+2          True
+Zulu-jdk-25.0.5.0   C:\Users\user\.myjavamanager\packages\Zulu\zulu25.38.11-...  False
+```
+
+Without a version, `Install-Java` and `Switch-JavaVersion` show a menu:
+
+```text
+Select Java version:
+  26
+> 25 (LTS)
+  24
+  23
 ```
 
 If PowerShell says that running scripts is disabled, [allow them](#install-from-powershell-gallery) first.
@@ -62,6 +85,8 @@ It supports the following PowerShell versions:
 
 - Windows PowerShell 5.1
 - PowerShell 7, on Windows
+
+It does not work on computers where the company restricts PowerShell to the [Constrained Language Mode](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_language_modes), nor with the `AllSigned` execution policy, because it is not signed.
 
 Get the latest version of PowerShell from [the official PowerShell repository](https://github.com/PowerShell/PowerShell/releases).
 
@@ -192,76 +217,7 @@ The available versions are read from the vendors, so new Java versions show up w
 
 ### Add a provider
 
-A provider is a JSON file in `~\.myjavamanager\providers` (create the folder). Its file name is the provider name: `Microsoft.json` is used with `-Provider Microsoft`.
-A file named after a built-in provider (e.g. `Zulu.json`) replaces it.
-
-> [!WARNING]
-> Only add provider files you trust as much as a script: a provider chooses the Java that ends up on your Path.
-> The checksum detects a corrupted download, not a malicious provider. Only HTTPS and local file URIs are allowed, and redirects must stay on HTTPS.
-
-The file tells which versions exist and where to find a package of a version. There are two ways to find a package:
-
-- **From an API** (`package.uri` is set): the module calls `package.uri`, which must return a JSON list of packages, and uses the first one matching `package.filter`.
-  `package.name`, `package.link` and `package.checksum` are then fields of that package.
-- **At a known address** (no `package.uri`): `package.name` and `package.link` are templates, and the checksum is read from the file at `package.checksumUri`.
-
-In every URI, name and filter value, `{version}` is replaced by the Java feature version (e.g. `21`) and `{arch}` by the provider's name of the system architecture (see `architectures`).
-
-| Field | Required | Description |
-| --- | --- | --- |
-| `architectures` | Yes | Maps the system architecture (`x64`, `ARM64`) to the provider's name for it, e.g. `{ "x64": "x64", "ARM64": "aarch64" }`. On a system whose architecture is not listed, the download fails. |
-| `versions.available` | Yes | Versions you can download: a list (`[17, 21, 25]`), or the field holding the list in the response of `versions.uri`. When the response is a list of packages, the field is read from each package. |
-| `versions.lts` | Yes | LTS versions, in the same form (`[]` if none: the latest version is then the non-interactive default). |
-| `versions.uri` | When versions are fields | URI of the API returning the versions. `{version}` is not replaced in it. The next pages are read too when the response has a `Link` header. |
-| `versions.ltsUri` | No | URI of the API returning the LTS versions, when it is not `versions.uri`. `{version}` is not replaced in it. |
-| `package.uri` | No | URI of the API returning the list of packages of a version. |
-| `package.filter` | No | With `package.uri`: fields a package must have, with their values. All must match (text comparison, case-insensitive). |
-| `package.name` | Yes | Name of the package, shown in messages. With `package.uri`, it must be the name of the top-level directory of the archive (with or without `.zip`): `Update-Java` uses it to tell whether the latest update is installed. |
-| `package.link` | Yes | Download link of the package, a ZIP archive. |
-| `package.checksum` | With `package.uri` | Field holding the SHA256 checksum of the archive (64 hexadecimal characters). |
-| `package.checksumUri` | Without `package.checksum` | URI of a text file starting with the SHA256 checksum (e.g. `<checksum>  <file name>`). |
-
-Fields are written with dots from the response, or from the package for `package.*` fields: `binary.package.link`. A number is a position in a list: `java_version.0` is its first item. A missing field is empty, and the download fails with a message naming the problem.
-
-Limits: the archive must be a ZIP file with a single top-level directory (the Java home), the checksum must be SHA256, and the API must return its list of packages at the top level of the response (filter in the query string of `package.uri` when the API allows it, as in the built-in Zulu provider).
-
-The [built-in providers](Source/Data/Providers) use the same format. Examples of other providers, at a known address and with a fixed list of versions:
-
-<details>
-<summary>Microsoft Build of OpenJDK (<code>Microsoft.json</code>)</summary>
-
-```json
-{
-  "architectures": { "x64": "x64", "ARM64": "aarch64" },
-  "versions": { "available": [11, 17, 21, 25], "lts": [11, 17, 21, 25] },
-  "package": {
-    "name": "microsoft-jdk-{version}",
-    "link": "https://aka.ms/download-jdk/microsoft-jdk-{version}-windows-{arch}.zip",
-    "checksumUri": "https://aka.ms/download-jdk/microsoft-jdk-{version}-windows-{arch}.zip.sha256sum.txt"
-  }
-}
-```
-
-</details>
-
-<details>
-<summary>Amazon Corretto (<code>Corretto.json</code>, x64 only)</summary>
-
-```json
-{
-  "architectures": { "x64": "x64" },
-  "versions": { "available": [8, 11, 17, 21, 25], "lts": [8, 11, 17, 21, 25] },
-  "package": {
-    "name": "amazon-corretto-{version}",
-    "link": "https://corretto.aws/downloads/latest/amazon-corretto-{version}-{arch}-windows-jdk.zip",
-    "checksumUri": "https://corretto.aws/downloads/latest_sha256/amazon-corretto-{version}-{arch}-windows-jdk.zip"
-  }
-}
-```
-
-</details>
-
-With a fixed list of versions, update the file when the vendor releases a new feature version.
+To download Java from another vendor, describe it in a JSON file: see [how to add a provider](docs/providers.md), with the examples of Microsoft and Amazon Corretto.
 
 ### Add an existing Java installation
 
@@ -273,6 +229,13 @@ Add-JavaEntry -Path "C:\Program Files\Java\jdk-17" -CustomName MyJava17
 ```
 
 The entry is named after the Java version (e.g. `jdk-17.0.1.0`), unless you give a custom name.
+
+To find the JDKs installed on your computer that are not in the inventory, use `Find-Java`. It only lists them, then you can add them:
+
+```powershell
+Find-Java                    # List them
+Find-Java | Add-JavaEntry    # Add all of them
+```
 
 ### Switch Java version
 
@@ -334,6 +297,7 @@ The console switches to Java 21 when you enter the project or one of its subdire
 Only the current console is changed, as with `Switch-JavaVersion -Target Process`.
 
 - With a Java version (e.g. `21`), the latest update of this version in your inventory is used. You can also write the name of an entry (e.g. `Zulu-jdk-21.0.13.1`).
+- Without a `.myjavarc` file, the `.java-version` file of other tools (jEnv, mise...) is used. Only its Java version counts: `21.0.9` and `temurin-21` both mean Java 21.
 - The file is read when you enter the project: after a change, leave the project and enter it again.
 - If you switch to another Java version inside the project, the console keeps it when you leave.
 - If no Java was in use before (no `JAVA_HOME`), the console keeps the Java of the project when you leave it.
@@ -359,10 +323,11 @@ With several versions, the ones that cannot be removed are kept, and reported at
 | :------ | :---------- |
 | `Install-Java` | Downloads and installs a Java package from a provider (Adoptium by default), and adds it to the inventory. |
 | `Add-JavaEntry` | Adds an existing Java installation to the inventory. |
+| `Find-Java` | Finds the JDKs installed on the computer that are not in the inventory. |
 | `Get-JavaEntry` | Gets the Java versions of the inventory, and tells which one is in use. |
 | `Switch-JavaVersion` | Switches the Java version in use (`JAVA_HOME` and `Path`). |
 | `Update-Java` | Installs the latest update of the Java versions installed with `Install-Java`. |
-| `Enable-JavaAutoSwitch` | Switches the Java version automatically in the projects that have a `.myjavarc` file. |
+| `Enable-JavaAutoSwitch` | Switches the Java version automatically in the projects that have a `.myjavarc` or `.java-version` file. |
 | `Remove-JavaEntry` | Removes a Java version from the inventory, and optionally its directory. |
 
 _Every command that changes something supports `-WhatIf` and `-Confirm`. To hide the messages, use `-InformationAction SilentlyContinue` (not `Ignore`, which fails on Windows PowerShell 5.1)._
