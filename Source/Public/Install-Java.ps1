@@ -106,9 +106,7 @@ function Install-Java {
         }
 
         $Package = $JavaProvider.GetPackage($Version)
-        if (Test-Path -Path (Join-Path -Path $OldDestinationDirectory -ChildPath $Package.GetDirectoryName())) {
-            Write-Error -Message ("Package `"{0}`" already exists in directory `"{1}`"." -f $Package.Name, $OldDestinationDirectory)
-        }
+        [JavaPackage]::AssertNotInstalled((Join-Path -Path $OldDestinationDirectory -ChildPath $Package.GetDirectoryName()))
 
         if ($PSCmdlet.ShouldProcess($DestinationDirectory, ("Download and install Java package '{0}' to directory" -f $Package.Name))) {
             if (-not (Test-Path -Path $DestinationDirectory -PathType Container)) {
