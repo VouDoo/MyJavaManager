@@ -56,30 +56,41 @@ function Add-JavaEntry {
     }
 
     process {
-        # Resolve against the PowerShell location ($PWD, ~), not the .NET process working directory
-        $Path = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
+        try {
+            # Resolve against the PowerShell location ($PWD, ~), not the .NET process working directory
+            $Path = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
 
-        if (-not (Test-JavaHomeDirectory -Path $Path)) {
-            Write-Error -Message "Path `"$Path`" is not a Java home directory."
+            if (-not (Test-JavaHomeDirectory -Path $Path)) {
+                Write-Error -Message "Path `"$Path`" is not a Java home directory."
+            }
+
+            $Version = Get-JavaVersion -Path $Path
+            Write-Debug -Message "Java version is `"$Version`"."
+
+            $Name = if ($CustomName) { $CustomName } else { $Version }
+            Write-Debug -Message "Java entry will be set with name `"$Name`"."
+
+            $Inventory = New-Object -TypeName Inventory
+            $Inventory.ReadFile()
+
+            if ($Inventory.JavaEntryExists($Name)) {
+                Write-Error -Message "Java entry `"$Name`" already exists."
+            }
+
+            if ($PSCmdlet.ShouldProcess($Inventory.Path, "Add Java entry '$Name' to inventory file")) {
+                $Inventory.AddJavaEntry($Name, $Path)
+                $Inventory.SaveFile()
+                Write-Information -MessageData "Java entry `"$Name`" added."
+
+                # The project of the current location may need this Java version: let the next prompt switch to it,
+                # unless another Java version was chosen in the meantime
+                if ($env:JAVA_HOME -eq $script:AutoSwitchLastJavaHome) {
+                    $script:AutoSwitchLocation = $null
+                }
+            }
         }
-
-        $Version = Get-JavaVersion -Path $Path
-        Write-Debug -Message "Java version is `"$Version`"."
-
-        $Name = if ($CustomName) { $CustomName } else { $Version }
-        Write-Debug -Message "Java entry will be set with name `"$Name`"."
-
-        $Inventory = New-Object -TypeName Inventory
-        $Inventory.ReadFile()
-
-        if ($Inventory.JavaEntryExists($Name)) {
-            Write-Error -Message "Java entry `"$Name`" already exists."
-        }
-
-        if ($PSCmdlet.ShouldProcess($Inventory.Path, "Add Java entry '$Name' to inventory file")) {
-            $Inventory.AddJavaEntry($Name, $Path)
-            $Inventory.SaveFile()
-            Write-Information -MessageData "Java entry `"$Name`" added."
+        catch {
+            Write-CommandError -Cmdlet $PSCmdlet -ErrorRecord $_
         }
     }
 }

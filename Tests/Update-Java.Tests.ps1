@@ -62,6 +62,36 @@ Describe "Update-Java" {
         Should -Invoke -CommandName Remove-JavaEntry -Times 1 -Exactly -ParameterFilter { $Name -eq "old" -and $RemoveDirectory }
     }
 
+    Context "With the automatic switch, in a project" {
+
+        BeforeEach {
+            $Old = (New-TestEntry -Name "old" -Path "jdk-21.0.9").Path
+            $New = (New-TestEntry -Name "new" -Path "jdk-21.0.13").Path
+            Mock -CommandName Switch-JavaVersion -MockWith { $env:JAVA_HOME = $Path }
+        }
+
+        AfterEach {
+            $script:AutoSwitchJavaHome = $script:AutoSwitchLastJavaHome = $null
+        }
+
+        It "Does not take the update of the Java version of the project for a choice of the user" {
+            $script:AutoSwitchJavaHome = "previous"
+            $script:AutoSwitchLastJavaHome = $env:JAVA_HOME = $Old
+            Update-Java 6>$null
+            $env:JAVA_HOME | Should -Be $New
+            $script:AutoSwitchLastJavaHome | Should -Be $New
+            $script:AutoSwitchJavaHome | Should -Be "previous"
+        }
+
+        It "Goes back to the update of the previous Java version when leaving the project" {
+            $script:AutoSwitchJavaHome = $Old
+            $script:AutoSwitchLastJavaHome = $env:JAVA_HOME = "project"
+            Update-Java 6>$null
+            $env:JAVA_HOME | Should -Be "project"
+            $script:AutoSwitchJavaHome | Should -Be $New
+        }
+    }
+
     It "Installs nothing when the latest update is installed" {
         $LatestInstalled = $true
         Mock -CommandName Get-JavaEntry -MockWith {

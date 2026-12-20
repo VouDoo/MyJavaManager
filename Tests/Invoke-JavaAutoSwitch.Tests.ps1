@@ -3,9 +3,13 @@
 BeforeAll {
     # Load the functions directly from the sources
     $SourceDirectory = Join-Path -Path $PSScriptRoot -ChildPath "../Source"
-    foreach ($Function in "Find-JavaEntry", "Get-ProjectJavaVersion", "Invoke-JavaAutoSwitch", "Test-JavaHomeDirectory") {
+    Get-ChildItem -Path (Join-Path -Path $SourceDirectory -ChildPath "Classes") -Filter "*.ps1" | Sort-Object -Property Name | ForEach-Object -Process {
+        . $_.FullName
+    }
+    foreach ($Function in "Find-JavaEntry", "Get-JavaVersion", "Get-ProjectJavaVersion", "Invoke-JavaAutoSwitch", "Test-JavaHomeDirectory") {
         . (Join-Path -Path $SourceDirectory -ChildPath "Private/Java/$Function.ps1")
     }
+    . (Join-Path -Path $SourceDirectory -ChildPath "Public/Add-JavaEntry.ps1")
     . (Join-Path -Path $SourceDirectory -ChildPath "Public/Switch-JavaVersion.ps1")
 
     foreach ($Project in @{ Name = "java21"; Version = "21" }, @{ Name = "java99"; Version = "99" }, @{ Name = "deleted"; Version = "deleted" }) {
@@ -20,7 +24,7 @@ Describe "Invoke-JavaAutoSwitch" {
     BeforeEach {
         $SavedJavaHome = $env:JAVA_HOME
         $env:JAVA_HOME = "previous"
-        $script:AutoSwitchLocation = $script:AutoSwitchVersion = $script:AutoSwitchJavaHome = $script:AutoSwitchProjectJavaHome = $null
+        $script:AutoSwitchLocation = $script:AutoSwitchVersion = $script:AutoSwitchJavaHome = $script:AutoSwitchLastJavaHome = $null
         Mock -CommandName Find-JavaEntry -MockWith { if ($Version -ne "99") { [pscustomobject]@{ Path = "jdk-$Version" } } }
         Mock -CommandName Test-JavaHomeDirectory -MockWith { $Path -ne "jdk-deleted" }
         Mock -CommandName Switch-JavaVersion -MockWith { $env:JAVA_HOME = $Path }
@@ -78,6 +82,53 @@ Describe "Invoke-JavaAutoSwitch" {
             Invoke-JavaAutoSwitch
         }
         $env:JAVA_HOME | Should -Be "previous"
+    }
+
+    Context "When a Java entry is added in the project" {
+
+        BeforeEach {
+            $script:Installed = $false
+            Mock -CommandName Find-JavaEntry -MockWith { if ($Installed) { [pscustomobject]@{ Path = "jdk-$Version" } } }
+            Mock -CommandName Get-JavaVersion -MockWith { "jdk-99" }
+            Mock -CommandName New-Object -MockWith {
+                [pscustomobject]@{ Path = "inventory.json" } |
+                    Add-Member -MemberType ScriptMethod -Name ReadFile -Value { } -PassThru |
+                    Add-Member -MemberType ScriptMethod -Name SaveFile -Value { } -PassThru |
+                    Add-Member -MemberType ScriptMethod -Name JavaEntryExists -Value { $false } -PassThru |
+                    Add-Member -MemberType ScriptMethod -Name AddJavaEntry -Value { } -PassThru
+            }
+            Set-Location -Path "java99"
+            Invoke-JavaAutoSwitch
+        }
+
+        It "Switches at the next prompt, and back when leaving the project" {
+            $script:Installed = $true
+            Add-JavaEntry -Path "jdk-99" 6>$null
+            Invoke-JavaAutoSwitch
+            $env:JAVA_HOME | Should -Be "jdk-99"
+            Set-Location -Path $TestDrive
+            Invoke-JavaAutoSwitch
+            $env:JAVA_HOME | Should -Be "previous"
+        }
+
+        It "Goes back to the previous Java version when leaving the project before the next prompt" {
+            $script:Installed = $true
+            Set-Location -Path "../java21"
+            Invoke-JavaAutoSwitch
+            $env:JAVA_HOME | Should -Be "jdk-21"
+            Add-JavaEntry -Path "jdk-99" 6>$null
+            Set-Location -Path $TestDrive
+            Invoke-JavaAutoSwitch
+            $env:JAVA_HOME | Should -Be "previous"
+        }
+
+        It "Keeps the Java version chosen in the meantime" {
+            $script:Installed = $true
+            $env:JAVA_HOME = "chosen"
+            Add-JavaEntry -Path "jdk-99" 6>$null
+            Invoke-JavaAutoSwitch
+            $env:JAVA_HOME | Should -Be "chosen"
+        }
     }
 
     It "Does not break the prompt when the switch fails" {

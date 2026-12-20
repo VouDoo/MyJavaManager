@@ -10,7 +10,7 @@ function Install-Java {
     The package matches the architecture of the system (x64 or ARM64).
 
     .PARAMETER Version
-    Version of Java to download, such as 21. Without it, select the version from a menu (or get the latest LTS version in a non-interactive session).
+    Version of Java to download, such as 21. Without it, select the version from a menu (or get the latest LTS version when the console cannot show a menu).
 
     .PARAMETER Provider
     Provider to download Java from: Adoptium or Zulu (built-in), or the name of a JSON file in ~\.myjavamanager\providers (a file named after a built-in provider replaces it).
@@ -24,8 +24,7 @@ function Install-Java {
     .EXAMPLE
     PS> Install-Java
 
-    If in interactive PowerShell session, select a version of Java using menu.
-    Else, pick the latest LTS (Long-Term Support) version of Java.
+    Select a version of Java using a menu, or get the latest LTS (Long-Term Support) version when the console cannot show a menu.
     Download and install the Java package in ~\.myjavamanager\packages.
 
     .EXAMPLE
@@ -64,71 +63,83 @@ function Install-Java {
 
     begin {
         $ErrorActionPreference = "Stop"
-        $ProviderFiles = Get-JavaProviderFile
-        if (-not $ProviderFiles.ContainsKey($Provider)) {
-            Write-Error -Message ("Java provider `"$Provider`" not found. Available providers: " + (($ProviderFiles.Keys | Sort-Object) -join ", ") +
-                ". To add a provider, put its JSON file in `"" + (Join-Path -Path $HOME -ChildPath ".myjavamanager\providers") + "`".")
-        }
-        $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
-        $AvailableVersions = $JavaProvider.GetAvailableVersions()
-        $LtsVersions = @($JavaProvider.GetLtsVersions() | Where-Object -FilterScript { $_ -in $AvailableVersions })
-        $DestinationDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager\packages"
-        $OldDestinationDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"  # Before 0.10.0
-        # Vendors use the same directory names and Java versions: keep the packages of the other providers apart
-        $IsDefaultProvider = $JavaProvider.Name -eq "Adoptium"
-        if (-not $IsDefaultProvider) {
-            $DestinationDirectory = Join-Path -Path $DestinationDirectory -ChildPath $JavaProvider.Name
-            $OldDestinationDirectory = Join-Path -Path $OldDestinationDirectory -ChildPath $JavaProvider.Name
-        }
     }
 
     process {
-        if ($Version) {
-            if ($Version -notin $AvailableVersions) {
-                Write-Error -Message ("Java version $Version is not available. Available versions: {0}." -f ($AvailableVersions -join ", "))
+        try {
+            $ProviderFiles = Get-JavaProviderFile
+            if (-not $ProviderFiles.ContainsKey($Provider)) {
+                Write-Error -Message ("Java provider `"$Provider`" not found. Available providers: " + (($ProviderFiles.Keys | Sort-Object) -join ", ") +
+                    ". To add a provider, put its JSON file in `"" + (Join-Path -Path $HOME -ChildPath ".myjavamanager\providers") + "`".")
             }
-        }
-        else {
-            if ([Environment]::UserInteractive) {
-                # Newest first, with a mark on LTS (Long-Term Support) versions, e.g. "21 (LTS)"
-                $MenuItems = $AvailableVersions | Sort-Object -Descending | ForEach-Object -Process {
-                    if ($_ -in $LtsVersions) { "$_ (LTS)" } else { "$_" }
+            $JavaProvider = New-Object -TypeName JavaProvider -ArgumentList $ProviderFiles[$Provider]
+            $AvailableVersions = $JavaProvider.GetAvailableVersions()
+            $LtsVersions = @($JavaProvider.GetLtsVersions() | Where-Object -FilterScript { $_ -in $AvailableVersions })
+            $DestinationDirectory = Join-Path -Path $HOME -ChildPath ".myjavamanager\packages"
+            $OldDestinationDirectory = Join-Path -Path $HOME -ChildPath ".java_packages"  # Before 0.10.0
+            # Vendors use the same directory names and Java versions: keep the packages of the other providers apart
+            $IsDefaultProvider = $JavaProvider.Name -eq "Adoptium"
+            if (-not $IsDefaultProvider) {
+                $DestinationDirectory = Join-Path -Path $DestinationDirectory -ChildPath $JavaProvider.Name
+                $OldDestinationDirectory = Join-Path -Path $OldDestinationDirectory -ChildPath $JavaProvider.Name
+            }
+
+            if ($Version) {
+                if ($Version -notin $AvailableVersions) {
+                    Write-Error -Message ("Java version $Version is not available. Available versions: {0}." -f ($AvailableVersions -join ", "))
                 }
-                $SelectedItem = Use-InteractiveSelectionMenu -Items $MenuItems -Header "Select Java version:"
-                if (-not $SelectedItem) { return }
-                $Version = ($SelectedItem -split " ")[0]
             }
             else {
-                # Latest LTS version, or latest version if the provider has no LTS version
-                $Version = ($LtsVersions | Measure-Object -Maximum).Maximum
-                if (-not $Version) { $Version = ($AvailableVersions | Measure-Object -Maximum).Maximum }
+                if (Test-InteractiveConsole) {
+                    # Newest first, with a mark on LTS (Long-Term Support) versions, e.g. "21 (LTS)"
+                    $MenuItems = $AvailableVersions | Sort-Object -Descending | ForEach-Object -Process {
+                        if ($_ -in $LtsVersions) { "$_ (LTS)" } else { "$_" }
+                    }
+                    $SelectedItem = Use-InteractiveSelectionMenu -Items $MenuItems -Header "Select Java version:"
+                    if (-not $SelectedItem) { return }
+                    $Version = ($SelectedItem -split " ")[0]
+                }
+                else {
+                    # Latest LTS version, or latest version if the provider has no LTS version
+                    $Version = ($LtsVersions | Measure-Object -Maximum).Maximum
+                    if (-not $Version) { $Version = ($AvailableVersions | Measure-Object -Maximum).Maximum }
+                }
+            }
+
+            $Package = $JavaProvider.GetPackage($Version)
+            $Directories = $DestinationDirectory, $OldDestinationDirectory | Join-Path -ChildPath $Package.GetDirectoryName()
+            $InstalledEntry = Get-JavaEntry | Where-Object -FilterScript { $_.Path -in $Directories -and (Test-JavaHomeDirectory -Path $_.Path) } | Select-Object -First 1
+            if ($InstalledEntry) {
+                Write-Information -MessageData "The latest update of Java $Version is already installed: Java entry `"$($InstalledEntry.Name)`"."
+                return
+            }
+            [JavaPackage]::AssertNotInstalled($Directories[1])
+
+            if ($PSCmdlet.ShouldProcess($DestinationDirectory, ("Download and install Java package '{0}' to directory" -f $Package.Name))) {
+                if (-not (Test-Path -Path $DestinationDirectory -PathType Container)) {
+                    New-Item -Path $DestinationDirectory -ItemType Directory | Out-Null
+                }
+
+                Write-Information -MessageData ("Downloading Java package `"" + $Package.Name + "`" from `"" + $Package.Uri + "`" (provider file `"" + $JavaProvider.Path + "`")...")
+                $PackageObject = $Package.Download($DestinationDirectory, (Join-Path -Path $HOME -ChildPath ".myjavamanager\temp"))
+                $PackagePath = $PackageObject.FullName
+                Write-Information -MessageData "Java package installed in `"$PackagePath`"."
+
+                try {
+                    $EntryParams = @{ Path = $PackagePath }
+                    if (-not $IsDefaultProvider) {
+                        $EntryParams.CustomName = "{0}-{1}" -f $JavaProvider.Name, (Get-JavaVersion -Path $PackagePath)
+                    }
+                    Add-JavaEntry @EntryParams
+                }
+                catch {
+                    Write-Error -Message ("Cannot add Java entry to the inventory file: " + $_.Exception.Message +
+                        " The package stays installed: add it with Add-JavaEntry -Path `"$PackagePath`" -CustomName <name>.")
+                }
             }
         }
-
-        $Package = $JavaProvider.GetPackage($Version)
-        [JavaPackage]::AssertNotInstalled((Join-Path -Path $OldDestinationDirectory -ChildPath $Package.GetDirectoryName()))
-
-        if ($PSCmdlet.ShouldProcess($DestinationDirectory, ("Download and install Java package '{0}' to directory" -f $Package.Name))) {
-            if (-not (Test-Path -Path $DestinationDirectory -PathType Container)) {
-                New-Item -Path $DestinationDirectory -ItemType Directory | Out-Null
-            }
-
-            Write-Information -MessageData ("Downloading Java package `"" + $Package.Name + "`" from `"" + $Package.Uri + "`" (provider file `"" + $JavaProvider.Path + "`")...")
-            $PackageObject = $Package.Download($DestinationDirectory, (Join-Path -Path $HOME -ChildPath ".myjavamanager\temp"))
-            $PackagePath = $PackageObject.FullName
-            Write-Information -MessageData "Java package installed in `"$PackagePath`"."
-
-            try {
-                $EntryParams = @{ Path = $PackagePath }
-                if (-not $IsDefaultProvider) {
-                    $EntryParams.CustomName = "{0}-{1}" -f $JavaProvider.Name, (Get-JavaVersion -Path $PackagePath)
-                }
-                Add-JavaEntry @EntryParams
-            }
-            catch {
-                Write-Error -Message ("Cannot add Java entry to the inventory file: " + $_.Exception.Message +
-                    " The package stays installed: add it with Add-JavaEntry -Path `"$PackagePath`" -CustomName <name>.")
-            }
+        catch {
+            Write-CommandError -Cmdlet $PSCmdlet -ErrorRecord $_
         }
     }
 }

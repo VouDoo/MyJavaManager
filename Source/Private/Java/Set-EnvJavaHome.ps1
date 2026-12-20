@@ -102,6 +102,10 @@ function Set-EnvJavaHome {
                 Write-Warning -Message ("New consoles will still have `"$UserJavaHome`" as JAVA_HOME, because the JAVA_HOME of your user replaces the machine one. " +
                     "Run Switch-JavaVersion with -Target User too.")
             }
+            if ($NormalizedPath.StartsWith("$HOME\", [System.StringComparison]::OrdinalIgnoreCase)) {
+                Write-Warning -Message ("The other users may not be able to use Java from `"$NormalizedPath`", because it is in your user folder, which can also be changed without administrator rights. " +
+                    "Prefer a Java installed in C:\Program Files, added with Add-JavaEntry.")
+            }
         }
 
         # Update the Path of the current session: remove any previous Java bin entry

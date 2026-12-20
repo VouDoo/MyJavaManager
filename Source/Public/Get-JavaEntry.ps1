@@ -39,8 +39,15 @@ function Get-JavaEntry {
 
     process {
         $Inventory = New-Object -TypeName Inventory
-        $Inventory.ReadFile()
+        try {
+            $Inventory.ReadFile()
+        }
+        catch {
+            Write-CommandError -Cmdlet $PSCmdlet -ErrorRecord $_
+            return
+        }
 
+        # Outside the try block: it would also catch the errors of the next commands of the pipeline
         $Inventory.JavaEntries | Select-Object -Property Name, Path, @{
             Name       = "InUse"
             Expression = { $_.Path -eq "$env:JAVA_HOME".TrimEnd("\") }

@@ -48,8 +48,8 @@ function Select-JavaEntry {
         }
 
         if (-not $Name) {
-            if (-not [Environment]::UserInteractive) {
-                Write-Error -Message "Parameter `"Name`" cannot be an empty string." -ErrorAction Stop
+            if (-not (Test-InteractiveConsole)) {
+                Write-Error -Message "This console cannot show a menu: give the name of the Java entry with -Name." -ErrorAction Stop
             }
             $Name = Use-InteractiveSelectionMenu -Items $Inventory.JavaEntries.Name -Header "Select Java entry:"
             if (-not $Name) { return }

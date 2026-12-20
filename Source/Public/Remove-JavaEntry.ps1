@@ -134,7 +134,12 @@ function Remove-JavaEntry {
 
     end {
         if ($Failures) {
-            Write-Error -Message ($Failures -join [System.Environment]::NewLine)
+            try {
+                Write-Error -Message ($Failures -join [System.Environment]::NewLine)
+            }
+            catch {
+                Write-CommandError -Cmdlet $PSCmdlet -ErrorRecord $_
+            }
         }
     }
 }

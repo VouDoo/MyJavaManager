@@ -31,25 +31,27 @@ function Invoke-JavaAutoSwitch {
     process {
         $Location = Get-Location -PSProvider FileSystem
         if ($Location.ProviderPath -eq $script:AutoSwitchLocation) { return }
+        # No location: first prompt, or Java entry added since the last one
+        $HasLocation = [bool] $script:AutoSwitchLocation
         $script:AutoSwitchLocation = $Location.ProviderPath
 
         try {
             $Version = Get-ProjectJavaVersion -Path $Location.ProviderPath
-            if ($Version -eq $script:AutoSwitchVersion) { return }
+            if ($HasLocation -and $Version -eq $script:AutoSwitchVersion) { return }
             $script:AutoSwitchVersion = $Version
 
             # Java changed since the automatic switch (e.g. with Switch-JavaVersion): keep this choice instead of the previous Java
-            if ($env:JAVA_HOME -ne $script:AutoSwitchProjectJavaHome) { $script:AutoSwitchJavaHome = $null }
+            if ($env:JAVA_HOME -ne $script:AutoSwitchLastJavaHome) { $script:AutoSwitchJavaHome = $null }
 
             if ($Version) {
                 $Entry = Find-JavaEntry -Version $Version
                 if ($Entry -and (Test-JavaHomeDirectory -Path $Entry.Path)) {
                     if (-not $script:AutoSwitchJavaHome) { $script:AutoSwitchJavaHome = $env:JAVA_HOME }
                     Switch-JavaVersion -Path $Entry.Path -Target Process
-                    $script:AutoSwitchProjectJavaHome = $env:JAVA_HOME
+                    $script:AutoSwitchLastJavaHome = $env:JAVA_HOME
                     return
                 }
-                Write-Warning -Message "This project uses Java `"$Version`" (.myjavarc file), which is not installed or not in the inventory. Add it with Install-Java or Add-JavaEntry, then enter the directory again."
+                Write-Warning -Message "This project uses Java `"$Version`" (.myjavarc file), which is not installed or not in the inventory. Add it with Install-Java or Add-JavaEntry."
             }
 
             # Outside a project, or without the Java version of the project: do not keep the one of the previous project
@@ -58,6 +60,7 @@ function Invoke-JavaAutoSwitch {
                 $script:AutoSwitchJavaHome = $null
                 Switch-JavaVersion -Path $JavaHome -Target Process
             }
+            $script:AutoSwitchLastJavaHome = $env:JAVA_HOME
         }
         catch {
             Write-Warning -Message ("Cannot switch to the Java version of the project: " + $_.Exception.Message)

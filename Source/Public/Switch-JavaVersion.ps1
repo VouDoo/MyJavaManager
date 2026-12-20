@@ -10,7 +10,8 @@ function Switch-JavaVersion {
     The current console is updated too. The other consoles already open keep their Java version.
 
     .PARAMETER Name
-    Name of the Java entry from the inventory file to use. Without it, select the Java entry from a menu.
+    Name of the Java entry from the inventory file to use, or Java version (such as 21) to use its latest update in the inventory file.
+    Without it, select the Java entry from a menu.
 
     .PARAMETER Path
     Path to the Java home directory to use.
@@ -28,6 +29,11 @@ function Switch-JavaVersion {
     PS> Switch-JavaVersion -Name MyJava
 
     Select a Java version which is defined in the inventory file and use it in default scope (user scope).
+
+    .EXAMPLE
+    PS> Switch-JavaVersion 21
+
+    Use the latest update of Java 21 which is defined in the inventory file in default scope (user scope).
 
     .EXAMPLE
     PS> Switch-JavaVersion
@@ -85,34 +91,43 @@ function Switch-JavaVersion {
     }
 
     process {
-        if ($PSCmdlet.ParameterSetName -eq "UseInventory") {
-            $Inventory = New-Object -TypeName Inventory
-            $Inventory.ReadFile()
+        try {
+            if ($PSCmdlet.ParameterSetName -eq "UseInventory") {
+                $Inventory = New-Object -TypeName Inventory
+                $Inventory.ReadFile()
 
-            $Entry = Select-JavaEntry -Inventory $Inventory -Name $Name
-            if (-not $Entry) { return }
-            $Name = $Entry.Name
-            $Path = $Entry.Path
+                # The name may be a Java version, e.g. 21
+                $FoundEntry = if ($Name) { Find-JavaEntry -Version $Name }
+                if ($FoundEntry) { $Name = $FoundEntry.Name }
+
+                $Entry = Select-JavaEntry -Inventory $Inventory -Name $Name
+                if (-not $Entry) { return }
+                $Name = $Entry.Name
+                $Path = $Entry.Path
+            }
+            else {
+                # Resolve against the PowerShell location ($PWD, ~), not the .NET process working directory
+                $Path = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
+            }
+
+            if (-not (Test-JavaHomeDirectory -Path $Path)) {
+                $Reason = if (Test-Path -LiteralPath $Path) { "it has no bin\java.exe" } else { "it does not exist" }
+                $Message = "Path `"$Path`" is not a Java home directory: $Reason."
+                if ($Name) { $Message += " To repair it, run Remove-JavaEntry `"$Name`", remove the directory if it is still there, then install this Java version again." }
+                Write-Error -Message $Message
+            }
+
+            $Version = Get-JavaVersion -Path $Path
+
+            if ($PSCmdlet.ShouldProcess("Java home directory in '$Target' scope", "Use $Path")) {
+                Set-EnvJavaHome -Path $Path -Target $Target
+                $Message = "Java version `"$Version`" is now in use."
+                if ($Target -ne "Process") { $Message += " The other consoles already open keep their Java version." }
+                Write-Information -MessageData $Message
+            }
         }
-        else {
-            # Resolve against the PowerShell location ($PWD, ~), not the .NET process working directory
-            $Path = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
-        }
-
-        if (-not (Test-JavaHomeDirectory -Path $Path)) {
-            $Reason = if (Test-Path -LiteralPath $Path) { "it has no bin\java.exe" } else { "it does not exist" }
-            $Message = "Path `"$Path`" is not a Java home directory: $Reason."
-            if ($Name) { $Message += " To repair it, run Remove-JavaEntry `"$Name`", remove the directory if it is still there, then install this Java version again." }
-            Write-Error -Message $Message
-        }
-
-        $Version = Get-JavaVersion -Path $Path
-
-        if ($PSCmdlet.ShouldProcess("Java home directory in '$Target' scope", "Use $Path")) {
-            Set-EnvJavaHome -Path $Path -Target $Target
-            $Message = "Java version `"$Version`" is now in use."
-            if ($Target -ne "Process") { $Message += " The other consoles already open keep their Java version." }
-            Write-Information -MessageData $Message
+        catch {
+            Write-CommandError -Cmdlet $PSCmdlet -ErrorRecord $_
         }
     }
 }
