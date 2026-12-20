@@ -11,7 +11,7 @@ function Install-Java {
     The package matches the architecture of the system (x64 or ARM64).
 
     .PARAMETER Version
-    Version of Java to download: 21 for its latest update, or 21.0.2 for exactly this update, which Update-Java never replaces nor removes.
+    Version of Java to download: 21 for its latest update, or 21.0.2 for exactly this update, which Update-Java never replaces nor removes. For Java 8, write 8.0.392 for 8u392.
     Without it, select the version from a menu (or get the latest LTS version when the console cannot show a menu).
 
     .PARAMETER Provider
@@ -107,7 +107,7 @@ function Install-Java {
 
             if ($Version) {
                 if (-not $IsExact -and $Version -notmatch "^\d+$") {
-                    Write-Error -Message "`"$Version`" is not valid: give a Java version such as 21 to install its latest update, or such as 21.0.2 to install exactly this update."
+                    Write-Error -Message "`"$Version`" is not valid: give a Java version such as 21 to install its latest update, or such as 21.0.2 (8.0.392 for 8u392) to install exactly this update."
                 }
                 $FeatureVersion = ($Version -split "\.")[0]
                 if ($FeatureVersion -notin $AvailableVersions) {

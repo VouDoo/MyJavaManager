@@ -57,6 +57,7 @@ Install Java 21 from Azul Zulu.
 
 ### -Version
 Version of Java to download: 21 for its latest update, or 21.0.2 for exactly this update, which Update-Java never replaces nor removes.
+For Java 8, write 8.0.392 for 8u392.
 Without it, select the version from a menu (or get the latest LTS version when the console cannot show a menu).
 
 ```yaml
