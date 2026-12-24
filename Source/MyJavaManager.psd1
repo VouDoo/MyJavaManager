@@ -12,7 +12,7 @@
     RootModule           = 'MyJavaManager.psm1'
 
     # Version number of this module.
-    ModuleVersion        = '1.1.0'
+    ModuleVersion        = '1.1.1'
 
     # Supported PSEditions
     CompatiblePSEditions = @('Desktop', 'Core')
@@ -58,6 +58,9 @@
 
             # A URL to the main website for this project.
             ProjectUri   = 'https://github.com/VouDoo/MyJavaManager'
+
+            # A URL to an icon representing this module.
+            IconUri      = 'https://raw.githubusercontent.com/VouDoo/MyJavaManager/main/medias/icon.png'
 
             # ReleaseNotes of this module
             ReleaseNotes = 'https://github.com/VouDoo/MyJavaManager/releases'

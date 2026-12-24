@@ -1,4 +1,4 @@
-# MyJavaManager
+# <img src="medias/icon.svg" alt="" width="48" align="top"> MyJavaManager
 
 [![PowerShell Gallery Version](https://img.shields.io/powershellgallery/v/MyJavaManager)](https://www.powershellgallery.com/packages/MyJavaManager)
 [![PowerShell Gallery Downloads](https://img.shields.io/powershellgallery/dt/MyJavaManager)](https://www.powershellgallery.com/packages/MyJavaManager)
