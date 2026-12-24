@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Project icon (`medias/icon.svg`, `medias/icon.png`), shown in the README and on PowerShell Gallery
+
 ## [1.1.0] - 2026-12-20
 
 ### Added
