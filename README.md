@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Assets/myjavamanager.svg" alt="MyJavaManager logo" width="128">
+</p>
+
 # MyJavaManager
 
 [![PowerShell Gallery Version](https://img.shields.io/powershellgallery/v/MyJavaManager)](https://www.powershellgallery.com/packages/MyJavaManager)

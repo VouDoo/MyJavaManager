@@ -59,6 +59,9 @@
             # A URL to the main website for this project.
             ProjectUri   = 'https://github.com/VouDoo/MyJavaManager'
 
+            # A URL to an icon representing this module.
+            IconUri      = 'https://raw.githubusercontent.com/VouDoo/MyJavaManager/main/Assets/myjavamanager-128.png'
+
             # ReleaseNotes of this module
             ReleaseNotes = 'https://github.com/VouDoo/MyJavaManager/releases'
 
