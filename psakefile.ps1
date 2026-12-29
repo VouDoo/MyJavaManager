@@ -72,6 +72,12 @@ Task Build -depends Init, Clean {
         ModuleVersion     = $Settings.ModuleVersion
     }
     Update-ModuleManifest @ModuleManifestParams
+    # Update-ModuleManifest removes the indentation, which PowerShell Gallery reports
+    if (Get-Module PSScriptAnalyzer -ListAvailable) {
+        "[{0}][manifest] Format manifest." -f $psake.context.currentTaskName
+        $Manifest = Invoke-Formatter -ScriptDefinition (Get-Content -Path $Settings.OutManifest -Raw).Trim() -Settings CodeFormattingStroustrup
+        Set-Content -Path $Settings.OutManifest -Value $Manifest -Encoding $Settings.OutEncoding
+    }
     "[{0}][manifest] Done." -f $psake.context.currentTaskName
 } -description "Clean and build module in output directory"
 
