@@ -12,7 +12,7 @@
     RootModule           = 'MyJavaManager.psm1'
 
     # Version number of this module.
-    ModuleVersion        = '1.1.1'
+    ModuleVersion        = '1.1.2'
 
     # Supported PSEditions
     CompatiblePSEditions = @('Desktop', 'Core')
@@ -27,7 +27,7 @@
     Copyright            = 'Copyright (c) 2021 by Maxence Grymonprez, licensed under MIT License.'
 
     # Description of the functionality provided by this module
-    Description          = 'Install, update and switch between Java versions on Windows, from PowerShell.'
+    Description          = 'Install, update and switch between Java versions on Windows, from PowerShell. Download the JDK from Adoptium (Eclipse Temurin) or Azul Zulu, on x64 and ARM64, or add the Java versions already installed on your computer. JAVA_HOME and Path are updated for you, in the current console too, and each project can switch to its own Java version automatically. Administrator rights are not needed, except to change Java for all the users.'
 
     # Minimum version of the PowerShell engine required by this module
     PowerShellVersion    = '5.1'

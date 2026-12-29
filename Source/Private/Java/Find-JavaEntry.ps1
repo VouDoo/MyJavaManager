@@ -55,9 +55,9 @@ function Find-JavaEntry {
                 Order   = ($Order++)
             }
         } | Where-Object -FilterScript { $Version -in "$($_.Version.Major)", "$($_.Version)", ("$($_.Version)" -replace "\.0$") } |
-            # Same update twice: for 21, not the one installed with an exact version, which Update-Java never updates. For 21.0.2, this one.
-            # Then the first one of the inventory (Sort-Object alone gives any of them in Windows PowerShell 5.1)
-            Sort-Object -Property @{ Expression = "Version"; Descending = $true }, @{ Expression = "IsExact"; Descending = $Version -match "\." }, Order |
-            Select-Object -First 1 -ExpandProperty Entry
+        # Same update twice: for 21, not the one installed with an exact version, which Update-Java never updates. For 21.0.2, this one.
+        # Then the first one of the inventory (Sort-Object alone gives any of them in Windows PowerShell 5.1)
+        Sort-Object -Property @{ Expression = "Version"; Descending = $true }, @{ Expression = "IsExact"; Descending = $Version -match "\." }, Order |
+        Select-Object -First 1 -ExpandProperty Entry
     }
 }
